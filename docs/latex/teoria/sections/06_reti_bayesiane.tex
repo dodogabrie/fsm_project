@@ -1,0 +1,118 @@
+\section{Reti Bayesiane}
+\label{sec:bn}
+
+Una \textbf{rete bayesiana} \`e un modello grafico basato su un DAG, in cui la distribuzione congiunta viene specificata assegnando le distribuzioni condizionali $P(X_i \mid X_{\mathrm{pa}(i)})$ per ogni nodo. Il termine ``bayesiana'' si riferisce all'uso sistematico della formula di Bayes per propagare probabilit\`a lungo la rete, \emph{non} necessariamente all'inferenza bayesiana con priori.
+
+\subsection{L'idea fondamentale}
+
+Una rete bayesiana ha tre componenti:
+\begin{enumerate}
+  \item \textbf{Struttura}: il DAG che definisce quali variabili influenzano quali
+  \item \textbf{Parametri}: le tabelle/distribuzioni condizionali $P(X_i \mid X_{\mathrm{pa}(i)})$ per ogni nodo
+  \item \textbf{Propagazione}: dato che osserviamo alcune variabili (``evidenza''), calcoliamo le probabilit\`a aggiornate per le altre
+\end{enumerate}
+
+La fattorizzazione
+\[
+  P(X_V) = \prod_{i \in V} P(X_i \mid X_{\mathrm{pa}(i)})
+\]
+permette di ricostruire qualunque probabilit\`a congiunta o condizionale a partire dalle sole distribuzioni locali.
+
+\subsection{Esempio: Chest Clinic}
+
+L'esempio classico di Lauritzen \& Spiegelhalter (1988) riguarda la diagnosi di dispnea:
+
+\begin{center}
+\begin{tikzpicture}[
+  every node/.style={rounded rectangle, draw, minimum width=14mm, minimum height=8mm, fill=orange!12, font=\footnotesize},
+  node distance=1.3cm and 1.8cm,
+  arr/.style={-{Stealth[length=2.5mm]}, thick, gray!70!black}
+]
+  \node (asia) {asia};
+  \node[right=2.5cm of asia] (smoke) {smoke};
+
+  \node[below=of asia] (tub) {tub};
+  \node[below left=of smoke] (lung) {lung};
+  \node[below right=of smoke] (bronc) {bronc};
+
+  \node[below right=1cm and 0cm of tub] (either) {either};
+
+  \node[below left=of either] (xray) {xray};
+  \node[below right=of either] (dysp) {dysp};
+
+  \draw[arr] (asia) -- (tub);
+  \draw[arr] (smoke) -- (lung);
+  \draw[arr] (smoke) -- (bronc);
+  \draw[arr] (tub) -- (either);
+  \draw[arr] (lung) -- (either);
+  \draw[arr] (either) -- (xray);
+  \draw[arr] (either) -- (dysp);
+  \draw[arr] (bronc) -- (dysp);
+\end{tikzpicture}
+\end{center}
+
+La fattorizzazione corrispondente \`e:
+\begin{align*}
+  p(V) &= p(\text{asia}) \cdot p(\text{smoke}) \cdot p(\text{tub} \mid \text{asia}) \cdot p(\text{lung} \mid \text{smoke}) \\
+  &\quad \cdot p(\text{bronc} \mid \text{smoke}) \cdot p(\text{either} \mid \text{tub}, \text{lung}) \\
+  &\quad \cdot p(\text{xray} \mid \text{either}) \cdot p(\text{dysp} \mid \text{either}, \text{bronc})
+\end{align*}
+
+\subsection{Query probabilistiche}
+
+Data la rete compilata, possiamo calcolare qualunque probabilit\`a condizionale. Ad esempio:
+
+\begin{itemize}
+  \item $P(\text{lung} = \text{yes})$ \quad (marginale)
+  \item $P(\text{lung} \mid \text{smoke} = \text{yes})$ \quad (condizionale)
+  \item $P(\text{CAD} \mid \text{AngPec} = \text{typical}, \text{Smoker} = \text{yes})$ \quad (diagnosi dato i sintomi)
+\end{itemize}
+
+\subsection{In R con \texttt{gRain}}
+
+\begin{lstlisting}
+library(gRain)
+data(chestSim500, package='gRbase')
+
+# Definire il DAG
+chestdag <- dag(~asia, ~tub*asia, ~smoke, ~lung*smoke,
+  ~bronc*smoke, ~either*lung*tub,
+  ~xray*either, ~dysp*either*bronc)
+
+# Compilare e propagare (stima le probabilita' dai dati)
+net <- grain(chestdag, data = chestSim500)
+net <- compile(net, propagate = TRUE, smooth = 0.1)
+
+# Query: P(lung cancer)
+querygrain(net, nodes = "lung", type = "marginal")
+
+# Query: P(lung | smoke = yes)
+querygrain(net, nodes = c("lung","smoke"), type = "conditional")
+# Risultato:
+#       smoke
+# lung       yes         no
+#  yes 0.07983   0.01527
+#  no  0.92017   0.98473
+\end{lstlisting}
+
+\subsection{Reti bayesiane come sequenze di regressioni}
+
+Dato che $P(X_V) = \prod P(X_i \mid X_{\mathrm{pa}(i)})$ e i fattori sono \textbf{indipendenti}, si pu\`o stimare ogni regressione separatamente. Per variabili binarie (discrete) si usa la regressione logistica:
+
+\begin{lstlisting}
+# Ogni arco = una regressione indipendente
+out.lung  <- glm(lung ~ smoke, family=binomial, data=chestSim500)
+out.bronc <- glm(bronc ~ smoke, family=binomial, data=chestSim500)
+out.dysp  <- glm(dysp ~ either + bronc, family=binomial, data=chestSim500)
+# I modelli sono indipendenti: si stimano separatamente!
+\end{lstlisting}
+
+Per variabili continue (gaussiane), si usano regressioni lineari. Nel DAG gaussiano:
+\[
+  X_i = \alpha_i + \sum_{j \in \mathrm{pa}(i)} \beta_{ij} X_j + \varepsilon_i, \qquad \varepsilon_i \sim \mathcal{N}(0, \sigma_i^2)
+\]
+con $\varepsilon_i$ indipendenti tra i nodi.
+
+\begin{progetto}[Nel progetto]
+Le proteine nel dataset di Sachs sono \textbf{continue}. Quando \texttt{bnlearn::hc()} apprende un DAG, sta implicitamente costruendo un sistema di regressioni lineari (dopo log-trasformazione) dove ogni proteina \`e regressata sui suoi genitori nel DAG, e il punteggio BIC valuta la bont\`a complessiva di questo sistema.
+\end{progetto}

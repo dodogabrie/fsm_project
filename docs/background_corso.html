@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Background Teorico -- Modelli Grafici e Selezione del Modello</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; max-width: 960px; margin: 40px auto; padding: 0 20px; color: #222; line-height: 1.7; }
+    h1 { border-bottom: 3px solid #1a237e; padding-bottom: 10px; color: #1a237e; }
+    h2 { color: #1a237e; margin-top: 2.5em; border-bottom: 2px solid #c5cae9; padding-bottom: 5px; }
+    h3 { color: #283593; margin-top: 1.5em; }
+    h4 { color: #3949ab; margin-top: 1.2em; }
+    code { background: #f4f4f4; padding: 2px 6px; border-radius: 3px; font-size: 0.9em; }
+    pre { background: #263238; color: #eceff1; padding: 15px; border-radius: 6px; overflow-x: auto; font-size: 0.88em; }
+    pre code { background: none; color: inherit; }
+    table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+    th, td { border: 1px solid #ddd; padding: 10px 12px; text-align: left; }
+    th { background: #1a237e; color: white; }
+    tr:nth-child(even) { background: #f5f5f5; }
+    .box { padding: 15px 18px; margin: 18px 0; border-radius: 6px; }
+    .def { background: #e8eaf6; border-left: 4px solid #3f51b5; }
+    .formula { background: #fff8e1; border-left: 4px solid #ffc107; font-family: 'Cambria Math', 'Times New Roman', serif; }
+    .example { background: #e8f5e9; border-left: 4px solid #4caf50; }
+    .project { background: #fce4ec; border-left: 4px solid #e91e63; }
+    .rcode { background: #e3f2fd; border-left: 4px solid #2196f3; }
+    .warning { background: #fff3e0; border-left: 4px solid #ff9800; }
+    .arrow { color: #e74c3c; font-weight: bold; }
+    ul.spaced > li { margin-bottom: 8px; }
+    .toc { background: #fafafa; border: 1px solid #ddd; padding: 20px 25px; border-radius: 6px; margin-bottom: 30px; }
+    .toc a { text-decoration: none; color: #1a237e; }
+    .toc a:hover { text-decoration: underline; }
+    .toc ol > li { margin-bottom: 4px; }
+    .katex { font-family: 'Cambria Math', 'Times New Roman', serif; font-style: italic; }
+    .matrix { font-family: monospace; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+
+<h1>Background Teorico per il Progetto Flow Cytometry</h1>
+
+<p><strong>Fonte:</strong> Slide del corso FSM 2025-26 (Prof. Lupparelli &amp; Mattei, UniFi)<br>
+<strong>Scopo:</strong> fornire le basi teoriche necessarie per comprendere il progetto di analisi sulla citometria a flusso (Sachs et al. 2005)<br>
+<strong>Consiglio:</strong> leggi questo documento <em>prima</em> della guida al paper Sachs (<code>sachs2005_guida.html</code>)</p>
+
+<div class="toc">
+<strong>Indice</strong>
+<ol>
+  <li><a href="#parte1">PARTE I -- Modelli Grafici</a>
+    <ol>
+      <li><a href="#intro">Cosa sono i modelli grafici</a></li>
+      <li><a href="#ug">Grafi non orientati (undirected)</a></li>
+      <li><a href="#markov">Proprieta' di Markov e indipendenza condizionale</a></li>
+      <li><a href="#ggm">Modelli grafici gaussiani (GGM)</a></li>
+      <li><a href="#dag">Grafi aciclici diretti (DAG)</a></li>
+      <li><a href="#bn">Reti bayesiane</a></li>
+      <li><a href="#pc">L'algoritmo PC</a></li>
+      <li><a href="#hc">Hill-climbing e score-based learning</a></li>
+    </ol>
+  </li>
+  <li><a href="#parte2">PARTE II -- Selezione del Modello</a>
+    <ol start="9">
+      <li><a href="#sel-intro">Il problema della selezione</a></li>
+      <li><a href="#pvalue">Metodo del p-value (stepwise)</a></li>
+      <li><a href="#aicbic">AIC e BIC</a></li>
+    </ol>
+  </li>
+  <li><a href="#parte3">PARTE III -- Collegamento al Progetto</a>
+    <ol start="12">
+      <li><a href="#mappa">Mappa concetti-metodi-progetto</a></li>
+    </ol>
+  </li>
+</ol>
+</div>
+
+<!-- ================================================================ -->
+<!-- PARTE I -->
+<!-- ================================================================ -->
+<h1 id="parte1">PARTE I -- Modelli Grafici</h1>
+
+<!-- 1 -->
+<h2 id="intro">1. Cosa Sono i Modelli Grafici</h2>
+
+<div class="box def">
+Un <strong>modello grafico</strong> e' una famiglia di distribuzioni di probabilita' congiunte per un vettore aleatorio <span class="katex">X<sub>V</sub> = (X<sub>j</sub>)<sub>j &isin; V</sub></span> che soddisfa il modello di indipendenza implicato da un grafo <span class="katex">G = (V, E)</span>.
+</div>
+
+<p>In parole semplici:</p>
+<ul class="spaced">
+  <li>I <strong>nodi</strong> del grafo rappresentano variabili aleatorie (es. proteine nel nostro progetto)</li>
+  <li>Gli <strong>archi</strong> rappresentano dipendenze tra le variabili</li>
+  <li>L'<strong>assenza di un arco</strong> tra due nodi implica <strong>indipendenza condizionale</strong></li>
+  <li>Le <strong>proprieta' di Markov</strong> sono le regole per leggere le indipendenze dal grafo</li>
+</ul>
+
+<h3>Perche' i modelli grafici?</h3>
+<ul class="spaced">
+  <li>Analisi multivariata di sistemi complessi</li>
+  <li>Riduzione della dimensionalita'</li>
+  <li>Apprendimento della struttura di una rete</li>
+  <li>Ragionamento causale</li>
+</ul>
+
+<h3>Tipi di grafi</h3>
+<table>
+  <tr><th>Tipo</th><th>Archi</th><th>Indipendenza per arco mancante {i,j}</th></tr>
+  <tr><td>Non orientato (UG)</td><td>i -- j</td><td>X<sub>i</sub> &perp; X<sub>j</sub> | X<sub>V\{i,j}</sub></td></tr>
+  <tr><td>Diretto aciclico (DAG)</td><td>i <span class="arrow">&rarr;</span> j</td><td>X<sub>i</sub> &perp; X<sub>j</sub> | X<sub>pa(j)</sub> (e regole di d-separazione)</td></tr>
+  <tr><td>Bi-diretto</td><td>i &harr; j</td><td>X<sub>i</sub> &perp; X<sub>j</sub> (marginalmen te)</td></tr>
+</table>
+
+<div class="box project">
+<strong>Nel progetto</strong> usiamo principalmente <strong>DAG</strong> (reti bayesiane per le proteine) e il confronto con <strong>CPDAG</strong> (DAG parzialmente orientati, output dell'algoritmo PC).
+</div>
+
+<!-- 2 -->
+<h2 id="ug">2. Grafi Non Orientati (Undirected Graphs)</h2>
+
+<h3>Concetti fondamentali</h3>
+
+<div class="box def">
+<strong>Adiacenza:</strong> due nodi <span class="katex">i, j &isin; V</span> sono adiacenti se {i, j} &isin; E (scritto i ~ j).<br>
+<strong>Cammino (path):</strong> una sequenza di nodi collegati da archi.<br>
+<strong>Clique:</strong> un sottoinsieme A &sube; V tale che ogni coppia in A e' adiacente (sottografo completo).<br>
+<strong>Separatore:</strong> un sottoinsieme C &sube; V tale che ogni cammino da i a j passa per C.
+</div>
+
+<h3>In R</h3>
+<div class="box rcode">
+<pre><code>library(gRbase)
+# Definire un grafo non orientato tramite le cliques
+ug0 <- ug(~a*b + b*c*d + e)
+plot(ug0)
+
+# Attributi
+nodes(ug0)            # nodi
+edges(ug0)            # archi
+maxClique(ug0)        # cliques massimali
+is.complete(ug0, c("b","c","d"))  # TRUE: {b,c,d} e' completo
+
+# Verifica separazione
+separates("a", "d", c("b","c"), ug0)  # TRUE: a _||_ d | {b,c}
+separates("a", "d", "c", ug0)         # FALSE: c da solo non separa</code></pre>
+</div>
+
+<h3>Decomposabilita'</h3>
+<p>Un grafo e' <strong>decomposabile</strong> (o triangolato/cordale) se ogni ciclo di lunghezza &ge; 4 ha una corda. Questo e' importante perche':</p>
+<ul>
+  <li>Le stime MLE hanno <strong>forma chiusa</strong> (non serve ottimizzazione iterativa)</li>
+  <li>La distribuzione congiunta si fattorizza come: <span class="katex">p(x<sub>V</sub>) = &prod; p<sub>C<sub>j</sub></sub> / &prod; p<sub>S<sub>j</sub></sub></span></li>
+</ul>
+
+<!-- 3 -->
+<h2 id="markov">3. Proprieta' di Markov e Indipendenza Condizionale</h2>
+
+<p>Le proprieta' di Markov sono le regole che traducono la struttura del grafo in affermazioni di indipendenza condizionale:</p>
+
+<div class="box def">
+<strong>PMP (Pairwise Markov Property):</strong> per ogni coppia di nodi non adiacenti i, j:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;X<sub>i</sub> &perp; X<sub>j</sub> | X<sub>V\{i,j}</sub><br><br>
+<strong>LMP (Local Markov Property):</strong> ogni nodo e' indipendente dai non-vicini dato il suo vicinato (boundary).<br><br>
+<strong>GMP (Global Markov Property):</strong> per ogni terna di sottoinsiemi disgiunti A, B, C:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;X<sub>A</sub> &perp; X<sub>B</sub> | X<sub>C</sub> &nbsp; se e solo se &nbsp; C separa A da B nel grafo
+</div>
+
+<p>Gerarchia: <strong>GMP &rArr; LMP &rArr; PMP</strong>. Per densita' strettamente positive (gaussiane, multinomiali senza zeri): <strong>GMP &hArr; PMP</strong>.</p>
+
+<div class="box warning">
+<strong>Concetto chiave per il progetto:</strong> l'indipendenza condizionale e' il mattone su cui si costruisce tutto. Quando l'algoritmo PC testa se due proteine sono condizionalmente indipendenti, sta applicando esattamente la PMP: se il test non rifiuta, l'arco viene rimosso.
+</div>
+
+<!-- 4 -->
+<h2 id="ggm">4. Modelli Grafici Gaussiani (GGM)</h2>
+
+<p>Se il vettore aleatorio segue una distribuzione normale multivariata <span class="katex">X<sub>V</sub> ~ N(&mu;, &Sigma;)</span>, le indipendenze condizionali si leggono dalla <strong>matrice di concentrazione</strong> <span class="katex">K = &Sigma;<sup>-1</sup></span>.</p>
+
+<div class="box formula">
+<strong>Risultato fondamentale:</strong><br><br>
+<span class="katex">k<sub>ij</sub> = 0</span> &nbsp; &hArr; &nbsp; <span class="katex">&rho;<sub>ij|V\{i,j}</sub> = 0</span> &nbsp; &hArr; &nbsp; <strong>X<sub>i</sub> &perp; X<sub>j</sub> | X<sub>V\{i,j}</sub></strong><br><br>
+dove la <strong>correlazione parziale</strong> e':<br><br>
+<span class="katex">&rho;<sub>ij|V\{i,j}</sub> = -k<sub>ij</sub> / &radic;(k<sub>ii</sub> &middot; k<sub>jj</sub>)</span>
+</div>
+
+<p>In parole: se l'elemento (i,j) della matrice inversa della covarianza e' zero, allora le variabili i e j sono condizionalmente indipendenti date tutte le altre. Questo e' il fondamento dei GGM.</p>
+
+<h3>Differenza tra correlazione e correlazione parziale</h3>
+<ul class="spaced">
+  <li><strong>Correlazione:</strong> misura l'associazione lineare tra X<sub>i</sub> e X<sub>j</sub> senza controllare per le altre variabili</li>
+  <li><strong>Correlazione parziale:</strong> misura l'associazione residua tra X<sub>i</sub> e X<sub>j</sub> <em>dopo aver rimosso l'effetto di tutte le altre variabili</em></li>
+  <li>Se X<sub>i</sub> e X<sub>j</sub> sono correlate solo perche' entrambe dipendono da X<sub>k</sub>, la correlazione parziale sara' circa zero</li>
+</ul>
+
+<h3>In R</h3>
+<div class="box rcode">
+<pre><code># Matrice di concentrazione e correlazioni parziali
+S <- cov.wt(data, method="ML")$cov
+K <- solve(S)                    # matrice di concentrazione
+PC <- cov2pcor(S)                # correlazioni parziali
+
+# Selezione del modello per GGM
+sat <- cmod(~.^., data=mydata)           # modello saturo
+bic_model <- stepwise(sat, k=log(n))     # backward BIC
+aic_model <- stepwise(sat)               # backward AIC
+
+# Glasso (L1-penalizzato)
+library(glasso)
+res <- glasso(cor(data), rho=0.1)        # rho controlla la sparsita'</code></pre>
+</div>
+
+<div class="box project">
+<strong>Nel progetto:</strong> quando usiamo l'algoritmo PC con <code>gaussCItest</code>, stiamo testando se le correlazioni parziali sono significativamente diverse da zero. Se non lo sono, l'arco viene rimosso.
+</div>
+
+<!-- 5 -->
+<h2 id="dag">5. Grafi Aciclici Diretti (DAG)</h2>
+
+<p>A differenza dei grafi non orientati, nei DAG gli archi hanno una <strong>direzione</strong> e le variabili hanno un <strong>ordinamento</strong>.</p>
+
+<div class="box def">
+<strong>DAG:</strong> un grafo G = (V, E) con archi diretti e <strong>senza cicli diretti</strong>.<br><br>
+Per ogni nodo i &isin; V:<br>
+&bull; <strong>pa(i)</strong> = insieme dei genitori (nodi con arco verso i)<br>
+&bull; <strong>ch(i)</strong> = insieme dei figli (nodi verso cui i ha un arco)<br>
+&bull; <strong>de(i)</strong> = insieme dei discendenti<br>
+&bull; <strong>nde(i)</strong> = insieme dei non-discendenti
+</div>
+
+<h3>Fattorizzazione (Global Markov Property per DAG)</h3>
+
+<div class="box formula">
+La distribuzione congiunta si fattorizza come:<br><br>
+<span class="katex">P(X<sub>V</sub>) = &prod;<sub>i &isin; V</sub> P(X<sub>i</sub> | X<sub>pa(i)</sub>)</span><br><br>
+Ogni variabile dipende <strong>solo dai suoi genitori</strong>, non da tutti gli altri nodi.
+</div>
+
+<div class="box example">
+<strong>Esempio -- catena 1 <span class="arrow">&rarr;</span> 2 <span class="arrow">&rarr;</span> 3 <span class="arrow">&rarr;</span> 4:</strong><br><br>
+p(x<sub>1</sub>, x<sub>2</sub>, x<sub>3</sub>, x<sub>4</sub>) = p(x<sub>1</sub>) &middot; p(x<sub>2</sub>|x<sub>1</sub>) &middot; p(x<sub>3</sub>|x<sub>2</sub>) &middot; p(x<sub>4</sub>|x<sub>3</sub>)<br><br>
+Indipendenza implicata: X<sub>4</sub> &perp; {X<sub>1</sub>, X<sub>2</sub>} | X<sub>3</sub><br>
+Cioe': dato il valore di X<sub>3</sub>, X<sub>4</sub> non dipende da X<sub>1</sub> e X<sub>2</sub>.
+</div>
+
+<p>Un modello DAG e' equivalente a una <strong>sequenza di regressioni ricorsive</strong>: per ogni nodo, una regressione di X<sub>i</sub> sui suoi genitori X<sub>pa(i)</sub>.</p>
+
+<h3>d-Separazione</h3>
+
+<p>La <strong>d-separazione</strong> e' il criterio per leggere le indipendenze condizionali da un DAG (analogo alla separazione per grafi non orientati, ma piu' complesso a causa delle direzioni).</p>
+
+<div class="box def">
+Dati tre sottoinsiemi disgiunti A, B, C:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;X<sub>A</sub> &perp; X<sub>B</sub> | X<sub>C</sub> &nbsp; se e solo se A e B sono <strong>d-separati</strong> da C nel DAG.
+</div>
+
+<p>La d-separazione si puo' verificare tramite la <strong>moralizzazione</strong>: si aggiungono archi non orientati tra i genitori di ogni nodo, si tolgono le direzioni, e poi si applica il criterio di separazione classico sul grafo morale risultante.</p>
+
+<h3>In R</h3>
+<div class="box rcode">
+<pre><code># Definire un DAG
+dag0 <- dag(~a, ~b*a, ~c*a*b, ~d*c*e, ~e*a)
+plot(dag0)
+
+# Attributi
+parents("d", dag0)      # genitori di d
+children("c", dag0)     # figli di c
+vpar(dag0)              # ogni nodo con i suoi genitori
+
+# Moralizzazione
+dag0m <- moralize(dag0)
+plot(dag0m)
+
+# d-separazione
+library(ggm)
+dSep(as(dag0, "matrix"), "c", "e", "a")  # TRUE</code></pre>
+</div>
+
+<h3>Moralizzazione</h3>
+<p>La moralizzazione trasforma un DAG in un grafo non orientato:</p>
+<ol>
+  <li>Aggiunge archi non orientati tra tutti i genitori di ogni nodo (li "sposa")</li>
+  <li>Sostituisce tutti gli archi diretti con archi non orientati</li>
+</ol>
+<p>Se una distribuzione si fattorizza secondo un DAG, si fattorizza anche secondo il grafo morale. Ma il DAG puo' implicare <strong>piu' indipendenze</strong> del grafo morale (le v-structure catturano indipendenze marginali che il grafo non orientato non riesce a rappresentare).</p>
+
+<!-- 6 -->
+<h2 id="bn">6. Reti Bayesiane</h2>
+
+<p>Una <strong>rete bayesiana</strong> e' un modello grafico basato su un DAG. Il termine si riferisce all'uso della formula di Bayes per calcolare rapidamente probabilita' aggiornate in sistemi complessi, sfruttando la fattorizzazione del DAG.</p>
+
+<div class="box warning">
+<strong>Attenzione:</strong> "bayesiana" qui non si riferisce necessariamente all'inferenza bayesiana (priori, posteriori). Si puo' fare inferenza frequentista (MLE) su reti bayesiane. Nel corso e nel progetto, l'inferenza e' prevalentemente frequentista.
+</div>
+
+<h3>L'idea fondamentale</h3>
+<ol class="spaced">
+  <li><strong>Struttura:</strong> il DAG definisce quali variabili influenzano quali altre</li>
+  <li><strong>Parametri:</strong> le probabilita' condizionali P(X<sub>i</sub> | X<sub>pa(i)</sub>) sono stimate dai dati (o assegnate a priori)</li>
+  <li><strong>Propagazione:</strong> date delle evidenze (valori osservati per alcuni nodi), si calcolano le probabilita' aggiornate per gli altri nodi</li>
+</ol>
+
+<h3>In R -- il pacchetto gRain</h3>
+<div class="box rcode">
+<pre><code># Esempio: Chest Clinic (Lauritzen & Spiegelhalter 1988)
+chestdag <- dag(~asia, ~tub*asia, ~smoke, ~lung*smoke,
+                ~bronc*smoke, ~either*lung*tub,
+                ~xray*either, ~dysp*either*bronc)
+
+# Compilare e propagare
+dagchest <- grain(chestdag, data = chestSim500)
+dagchest <- compile(dagchest, propagate = TRUE)
+
+# Query: P(lung cancer)
+querygrain(dagchest, nodes="lung", type="marginal")
+
+# Query: P(lung cancer | smoker)
+querygrain(dagchest, nodes=c("lung","smoke"), type="conditional")
+
+# Query: P(dysp | bronc, smoke) -- tabella completa
+querygrain(dagchest, nodes=c("dysp","bronc","smoke"), type="conditional")</code></pre>
+</div>
+
+<h3>DAG come sequenza di regressioni</h3>
+<p>Dato che il modello si fattorizza come &prod; P(X<sub>i</sub> | X<sub>pa(i)</sub>), ogni fattore corrisponde a una <strong>regressione indipendente</strong>. Per variabili binarie si usa la regressione logistica:</p>
+
+<div class="box rcode">
+<pre><code># Ogni arco del DAG = una regressione logistica
+out.lung  <- glm(lung ~ smoke, family=binomial, data=chestSim500)
+out.bronc <- glm(bronc ~ smoke, family=binomial, data=chestSim500)
+out.dysp  <- glm(dysp ~ either + bronc, family=binomial, data=chestSim500)</code></pre>
+</div>
+
+<!-- 7 -->
+<h2 id="pc">7. L'Algoritmo PC (Constraint-Based Structure Learning)</h2>
+
+<p>L'algoritmo PC (Spirtes &amp; Glymour, 1991) e' il metodo <strong>constraint-based</strong> principale per apprendere la struttura di un DAG dai dati. Lavora in due fasi.</p>
+
+<h3>Fase 1: Selezionare lo scheletro</h3>
+
+<div class="box def">
+<strong>Principio:</strong> un arco tra i e j <strong>non esiste</strong> se e solo se esiste un sottoinsieme V' &sube; V tale che:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;X<sub>i</sub> &perp; X<sub>j</sub> | X<sub>V'</sub>
+</div>
+
+<p>L'algoritmo parte dal <strong>grafo completo</strong> (tutti connessi a tutti) e progressivamente rimuove archi:</p>
+<ol class="spaced">
+  <li>Testa l'indipendenza marginale tra ogni coppia (nessun condizionamento)</li>
+  <li>Testa l'indipendenza condizionale dato un singolo nodo</li>
+  <li>Testa dato due nodi, tre nodi, ecc.</li>
+  <li>Per efficienza, condiziona solo sul <strong>boundary</strong> (vicini) di i o j -- man mano che archi vengono rimossi, il boundary si riduce</li>
+</ol>
+
+<p>Il livello di significativita' <strong>&alpha;</strong> controlla la severita' dei test:</p>
+<ul>
+  <li>&alpha; basso (es. 0.001) <span class="arrow">&rarr;</span> test severi, pochi archi rimossi, grafo denso</li>
+  <li>&alpha; alto (es. 0.1) <span class="arrow">&rarr;</span> test permissivi, molti archi rimossi, grafo sparso</li>
+</ul>
+
+<h3>Fase 2: Orientare gli archi</h3>
+
+<p>Lo scheletro e' un grafo non orientato. La seconda fase cerca di assegnare direzioni usando:</p>
+<ul class="spaced">
+  <li><strong>V-structure:</strong> se i -- k -- j e i e j <strong>non</strong> sono adiacenti, e k non e' nel separatore di i e j, allora i <span class="arrow">&rarr;</span> k <span class="arrow">&larr;</span> j</li>
+  <li><strong>Regole di propagazione:</strong> se un arco e' gia' orientato e orientare l'altro creerebbe un ciclo, orienta coerentemente</li>
+</ul>
+
+<div class="box warning">
+<strong>Non tutti gli archi possono essere orientati.</strong> Il risultato e' un <strong>CPDAG</strong> (Completed Partially Directed Acyclic Graph): un grafo misto con archi orientati e non orientati. Gli archi non orientati rappresentano le <strong>ambiguita'</strong> -- diverse direzioni sarebbero coerenti con le stesse indipendenze condizionali. Questo e' il concetto di <strong>classe di equivalenza di Markov</strong>.
+</div>
+
+<h3>In R</h3>
+<div class="box rcode">
+<pre><code>library(pcalg)
+
+# Sufficient statistics per test gaussiano
+suffStat <- list(C = cor(mydata), n = nrow(mydata))
+
+# Solo Fase 1: scheletro
+skel <- pcalg::skeleton(suffStat, indepTest = gaussCItest,
+                        labels = names(mydata), alpha = 0.05)
+plot(skel)
+
+# Entrambe le fasi: CPDAG completo
+cpdag <- pc(suffStat, indepTest = gaussCItest,
+            labels = names(mydata), alpha = 0.01)
+plot(cpdag)</code></pre>
+</div>
+
+<div class="box project">
+<strong>Nel progetto:</strong> l'algoritmo PC e' il cuore dell'analisi. Lo applichiamo ai dati osservazionali e interventionali separatamente. Gli archi non orientati nel CPDAG osservazionale sono le "ambiguita'" della domanda di ricerca. Confrontiamo poi con il CPDAG interventionale per vedere se l'intervento su PKC le risolve.
+</div>
+
+<!-- 8 -->
+<h2 id="hc">8. Hill-Climbing e Score-Based Learning</h2>
+
+<p>L'approccio <strong>score-based</strong> e' alternativo al constraint-based. Invece di testare indipendenze, assegna un <strong>punteggio</strong> a ogni possibile DAG e cerca quello con il punteggio migliore.</p>
+
+<h3>Il punteggio BIC-g (Bayesian Information Criterion, Gaussiano)</h3>
+
+<div class="box formula">
+<strong>BIC</strong> = |d| &middot; log(n) - l(<span class="katex">&theta;</span><sub>d</sub>; X)<br><br>
+dove |d| e' il numero di parametri, n il numero di osservazioni, l la log-verosimiglianza.<br>
+Si <strong>minimizza</strong> il BIC (= si massimizza la log-verosimiglianza penalizzata).
+</div>
+
+<h3>L'algoritmo Hill-Climbing</h3>
+<ol class="spaced">
+  <li>Parti da un DAG (tipicamente vuoto)</li>
+  <li>Prova tutte le modifiche locali possibili:
+    <ul>
+      <li>Aggiungere un arco</li>
+      <li>Rimuovere un arco</li>
+      <li>Invertire un arco</li>
+    </ul>
+  </li>
+  <li>Scegli la modifica che migliora di piu' il punteggio BIC</li>
+  <li>Ripeti fino a quando nessuna modifica migliora il punteggio</li>
+</ol>
+
+<div class="box warning">
+<strong>Differenza fondamentale con l'algoritmo PC:</strong><br>
+Il hill-climbing restituisce sempre un <strong>DAG completamente orientato</strong> (nessuna ambiguita'). Ma la direzione potrebbe non essere corretta -- l'algoritmo sceglie <em>una</em> delle direzioni possibili nella classe di equivalenza, non necessariamente quella vera.
+</div>
+
+<h3>Tabu Search</h3>
+<p>Variante del hill-climbing che mantiene una "lista tabu'" delle ultime modifiche per evitare di restare intrappolato in ottimi locali.</p>
+
+<h3>In R</h3>
+<div class="box rcode">
+<pre><code>library(bnlearn)
+
+# Hill-climbing con score BIC gaussiano
+hc_result <- hc(mydata, score = "bic-g")
+plot(hc_result)
+narcs(hc_result)       # numero di archi
+
+# Tabu search
+tabu_result <- tabu(mydata, score = "bic-g")
+
+# Confronto con ground truth
+bnlearn::compare(true_dag, hc_result)
+# Restituisce: tp (true positives), fp (false positives), fn (false negatives)
+
+# Vincoli (blacklist/whitelist)
+bl <- data.frame(from = c("Y"), to = c("X"))   # vieta Y -> X
+hc_constr <- hc(mydata, score = "bic-g", blacklist = bl)</code></pre>
+</div>
+
+<div class="box project">
+<strong>Nel progetto:</strong> usiamo sia HC che Tabu per confrontarli con l'algoritmo PC. HC/Tabu danno un DAG senza ambiguita' (utile per il confronto con la ground truth), mentre PC mostra esplicitamente le ambiguita' (utile per la domanda di ricerca).
+</div>
+
+<!-- ================================================================ -->
+<!-- PARTE II -->
+<!-- ================================================================ -->
+<h1 id="parte2">PARTE II -- Selezione del Modello</h1>
+
+<!-- 9 -->
+<h2 id="sel-intro">9. Il Problema della Selezione</h2>
+
+<p>Data una classe di modelli di complessita' crescente, il problema e' scegliere il modello che meglio bilancia <strong>adattamento ai dati</strong> e <strong>parsimonia</strong>.</p>
+
+<div class="box def">
+<strong>Tradeoff bias-varianza:</strong><br>
+&bull; Poche variabili <span class="arrow">&rarr;</span> modello semplice, rischio di <strong>underfitting</strong> (alta distorsione)<br>
+&bull; Molte variabili <span class="arrow">&rarr;</span> modello complesso, rischio di <strong>overfitting</strong> (alta varianza)
+</div>
+
+<p>Obiettivi possibili (non sempre coincidenti):</p>
+<ul>
+  <li>Scegliere il modello che <strong>prevede meglio</strong></li>
+  <li>Scegliere il modello che meglio spiega la <strong>relazione causale</strong></li>
+</ul>
+
+<!-- 10 -->
+<h2 id="pvalue">10. Metodo del P-value (Stepwise)</h2>
+
+<table>
+  <tr><th>Metodo</th><th>Partenza</th><th>Operazione</th><th>Stop</th></tr>
+  <tr><td><strong>Backward</strong></td><td>Modello completo</td><td>Rimuovi la variabile con p-value piu' alto (se non significativo)</td><td>Tutte le variabili sono significative</td></tr>
+  <tr><td><strong>Forward</strong></td><td>Modello nullo</td><td>Aggiungi la variabile con p-value piu' basso (se significativo)</td><td>Nessuna variabile significativa da aggiungere</td></tr>
+  <tr><td><strong>Misto</strong></td><td>Modello nullo</td><td>Forward + rimuovi variabili diventate non significative</td><td>Nulla da aggiungere ne' rimuovere</td></tr>
+</table>
+
+<p><strong>Svantaggi:</strong> il modello dipende dall'ordine delle operazioni; i tre metodi possono dare risultati diversi; non esplora l'intero spazio dei modelli; il p-value da' informazione solo euristica.</p>
+
+<!-- 11 -->
+<h2 id="aicbic">11. AIC e BIC</h2>
+
+<p>Aggiungono una penalita' alla log-verosimiglianza che cresce con la complessita' del modello. Si sceglie il modello che <strong>minimizza</strong> il criterio penalizzato.</p>
+
+<div class="box formula">
+<strong>AIC</strong> = 2|d| - 2 &middot; l(<span class="katex">&theta;</span><sub>d</sub>; X)<br><br>
+<strong>BIC</strong> = |d| &middot; log(n) - 2 &middot; l(<span class="katex">&theta;</span><sub>d</sub>; X)<br><br>
+dove |d| = numero di parametri, n = osservazioni, l = log-verosimiglianza massimizzata.
+</div>
+
+<h3>Confronto AIC vs BIC</h3>
+<table>
+  <tr><th>Proprieta'</th><th>AIC</th><th>BIC</th></tr>
+  <tr><td>Penalita'</td><td>2|d|</td><td>|d| &middot; log(n)</td></tr>
+  <tr><td>Per n &gt; 8</td><td>Penalita' minore</td><td>Penalita' maggiore</td></tr>
+  <tr><td>Tendenza</td><td>Modelli piu' complessi</td><td>Modelli piu' parsimoniosi</td></tr>
+  <tr><td>Proprieta' teorica</td><td>Minimizza errore di predizione (Kullback-Leibler)</td><td>Consistente (seleziona il modello vero con n <span class="arrow">&rarr;</span> &infin;)</td></tr>
+  <tr><td>Fondamento</td><td>Frequentista (Akaike 1973)</td><td>Bayesiano (moda della posteriori)</td></tr>
+</table>
+
+<h3>In R</h3>
+<div class="box rcode">
+<pre><code># step() con diversi criteri
+mq <- lm(y ~ x1 + x2 + x3 + x4)
+mq0 <- lm(y ~ 1)
+
+# AIC backward
+step(mq, direction="backward", k=2)
+
+# BIC backward
+step(mq, direction="backward", k=log(length(y)))
+
+# AIC forward
+step(mq0, scope=formula(mq), direction="forward", k=2)
+
+# Per modelli grafici gaussiani:
+sat <- cmod(~.^., data=mydata)
+stepwise(sat)                        # AIC (default)
+stepwise(sat, k=log(nrow(mydata)))   # BIC</code></pre>
+</div>
+
+<div class="box project">
+<strong>Nel progetto:</strong> il punteggio BIC usato da <code>bnlearn::hc()</code> e' esattamente il BIC applicato allo spazio dei DAG. Ogni modifica locale (aggiungere/rimuovere/invertire un arco) e' valutata dal guadagno in BIC.
+</div>
+
+<!-- ================================================================ -->
+<!-- PARTE III -->
+<!-- ================================================================ -->
+<h1 id="parte3">PARTE III -- Collegamento al Progetto</h1>
+
+<h2 id="mappa">12. Mappa Concetti &rarr; Metodi &rarr; Progetto</h2>
+
+<table>
+  <tr><th>Concetto teorico</th><th>Dove nelle slide</th><th>Metodo R nel progetto</th><th>Cosa fa nel progetto</th></tr>
+  <tr>
+    <td>Indipendenza condizionale</td>
+    <td>4-GMR Cap. 1-2</td>
+    <td><code>gaussCItest()</code></td>
+    <td>Test se due proteine sono indipendenti dato un set di altre proteine</td>
+  </tr>
+  <tr>
+    <td>Correlazione parziale / matrice K</td>
+    <td>4-GMR Cap. 5</td>
+    <td><code>cor()</code>, <code>cov2pcor()</code></td>
+    <td>Heatmap delle correlazioni, input per l'algoritmo PC</td>
+  </tr>
+  <tr>
+    <td>DAG e fattorizzazione</td>
+    <td>4-GMR Cap. 6</td>
+    <td><code>empty.graph()</code>, <code>arcs()</code></td>
+    <td>Definire la ground truth network (17 archi di Sachs)</td>
+  </tr>
+  <tr>
+    <td>d-Separazione</td>
+    <td>4-GMR Cap. 6-7</td>
+    <td><code>dSep()</code>, <code>moralize()</code></td>
+    <td>Verificare indipendenze implicate dal DAG</td>
+  </tr>
+  <tr>
+    <td>Algoritmo PC</td>
+    <td>4-GMR Cap. 9.2</td>
+    <td><code>pcalg::pc()</code></td>
+    <td>Apprendere il CPDAG (con ambiguita') dai dati obs e int</td>
+  </tr>
+  <tr>
+    <td>Hill-climbing (BIC)</td>
+    <td>4-GMR Cap. 8</td>
+    <td><code>bnlearn::hc()</code></td>
+    <td>Apprendere un DAG completo dai dati</td>
+  </tr>
+  <tr>
+    <td>Selezione del modello (BIC)</td>
+    <td>3-SelModelloR Sez. 1.2</td>
+    <td>Score <code>"bic-g"</code></td>
+    <td>Criterio usato da HC per scegliere gli archi</td>
+  </tr>
+  <tr>
+    <td>Classe di equivalenza di Markov</td>
+    <td>4-GMR Cap. 9</td>
+    <td>CPDAG output di PC</td>
+    <td>Archi non orientati = ambiguita' (cuore della domanda di ricerca)</td>
+  </tr>
+  <tr>
+    <td>Confronto modelli (TP/FP/FN)</td>
+    <td>--</td>
+    <td><code>bnlearn::compare()</code></td>
+    <td>Precisione e recall vs ground truth</td>
+  </tr>
+  <tr>
+    <td>Log-trasformazione per gaussianita'</td>
+    <td>4-GMR Cap. 5</td>
+    <td><code>log()</code></td>
+    <td>I dati di citometria sono asimmetrici; il log li rende ~gaussiani</td>
+  </tr>
+</table>
+
+<h3>Il flusso logico del progetto</h3>
+
+<pre style="background: #f5f5f5; color: #333; border: 1px solid #ddd;">
+Dati grezzi (1766 cellule x 11 proteine)
+    |
+    v
+Log-trasformazione (per gaussianita')          <-- GGM (Cap. 5)
+    |
+    v
+Split: osservazionali (853) / interventionali (913)
+    |
+    +--> Algoritmo PC --> CPDAG_obs              <-- PC algorithm (Cap. 9.2)
+    |         |
+    |         v
+    |    Archi non orientati = AMBIGUITA'        <-- Markov equivalence
+    |
+    +--> Algoritmo PC --> CPDAG_int
+    |         |
+    |         v
+    |    Archi risolti? Confronto con obs        <-- Domanda di ricerca
+    |
+    +--> Hill-Climbing --> DAG_obs, DAG_int      <-- BN learning (Cap. 8)
+    |
+    v
+Confronto con Ground Truth (Sachs 17 archi)     <-- TP, FP, FN, precisione, recall
+    |
+    v
+Tabella riassuntiva + discussione
+</pre>
+
+<hr>
+<p style="text-align: center; color: #888; margin-top: 40px;">
+Guida basata sulle slide del corso FSM 2025-26:<br>
+<code>4-GMR.pdf</code> (Modelli Grafici con R, Prof. Lupparelli)<br>
+<code>3-SelezioneModelloR.pdf</code> (Selezione del Modello)<br>
+Per il background specifico sul paper, vedi <code>sachs2005_guida.html</code>.
+</p>
+
+</body>
+</html>

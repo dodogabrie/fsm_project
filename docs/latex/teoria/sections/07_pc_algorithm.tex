@@ -1,0 +1,152 @@
+\section{L'Algoritmo PC}
+\label{sec:pc}
+
+L'algoritmo PC (Spirtes \& Glymour, 1991) \`e il metodo principale della famiglia \textbf{constraint-based} per apprendere la struttura di un DAG dai dati. Il nome viene dagli autori: \textbf{P}eter Spirtes e \textbf{C}lark Glymour.
+
+L'idea \`e semplice: se due variabili sono condizionalmente indipendenti, non dovrebbe esserci un arco tra di loro. L'algoritmo testa sistematicamente le indipendenze condizionali per eliminare archi e poi orientare quelli rimasti.
+
+\subsection{Fase 1: Costruzione dello scheletro}
+
+Lo \textbf{scheletro} \`e il grafo non orientato sottostante (si ignorano le direzioni). L'algoritmo lo costruisce ``per sottrazione'': parte dal grafo completo e rimuove archi.
+
+\begin{formula}[Criterio di rimozione]
+Un arco tra $i$ e $j$ viene \textbf{rimosso} se esiste un sottoinsieme $S \subseteq V \setminus \{i,j\}$ tale che:
+\[
+  X_i \indep X_j \mid X_S
+\]
+cio\`e se si trova un insieme di condizionamento che rende $i$ e $j$ indipendenti.
+\end{formula}
+
+La procedura procede per ordini crescenti della dimensione dell'insieme di condizionamento:
+
+\begin{enumerate}
+  \item \textbf{Ordine 0}: testa $X_i \indep X_j$ (indipendenza marginale, $S = \emptyset$) per ogni coppia $\{i,j\}$. Rimuovi l'arco se il test non rifiuta.
+
+  \item \textbf{Ordine 1}: per ogni coppia $\{i,j\}$ ancora collegata, testa $X_i \indep X_j \mid X_k$ per ogni singolo nodo $k$ nel boundary di $i$ o $j$. Rimuovi l'arco se \emph{almeno un} test non rifiuta.
+
+  \item \textbf{Ordine 2}: per ogni coppia ancora collegata, testa $X_i \indep X_j \mid \{X_k, X_\ell\}$ per ogni coppia $\{k, \ell\}$ nel boundary.
+
+  \item Continua fino a quando la dimensione dell'insieme di condizionamento supera il numero di vicini rimasti.
+\end{enumerate}
+
+\paragraph{Trucco di efficienza:} non si condiziona su \emph{tutti} i sottoinsiemi possibili di $V$, ma solo sul \textbf{boundary} (vicinato) di $i$ o $j$ nel grafo corrente. Man mano che archi vengono rimossi, il boundary si riduce, e servono meno test.
+
+\paragraph{Il ruolo di $\alpha$:} il livello di significativit\`a $\alpha$ del test di indipendenza controlla il risultato:
+\begin{itemize}
+  \item $\alpha$ \textbf{basso} (es.~0.001): test severi, rifiuto difficile $\implies$ pochi archi rimossi $\implies$ grafo \textbf{denso}
+  \item $\alpha$ \textbf{alto} (es.~0.1): test permissivi, rifiuto facile $\implies$ molti archi rimossi $\implies$ grafo \textbf{sparso}
+\end{itemize}
+
+\paragraph{Test gaussiano:} per dati continui (come nel nostro progetto), il test usato \`e basato sulla correlazione parziale (Sezione~\ref{sec:ggm}):
+\[
+  H_0: \rho_{ij \mid S} = 0 \qquad \text{vs} \qquad H_1: \rho_{ij \mid S} \neq 0
+\]
+con statistica test basata sulla trasformazione di Fisher:
+\[
+  z = \frac{\sqrt{n - |S| - 2}}{2} \log\frac{1 + \hat\rho}{1 - \hat\rho} \overset{H_0}{\sim} \mathcal{N}(0,1)
+\]
+
+\subsection{Fase 2: Orientamento degli archi}
+
+Lo scheletro \`e un grafo non orientato. La seconda fase assegna direzioni usando regole basate sulle \textbf{v-structure} e sulla propagazione.
+
+\begin{definizione}[V-structure (collider)]
+Una \textbf{v-structure} \`e una configurazione $i \to k \gets j$ dove:
+\begin{itemize}
+  \item $i$ e $j$ sono entrambi genitori di $k$
+  \item $i$ e $j$ \textbf{non} sono adiacenti tra loro
+\end{itemize}
+Il nodo $k$ \`e chiamato \textbf{collider} (nodo di collisione).
+\end{definizione}
+
+\begin{center}
+\begin{tikzpicture}[
+  every node/.style={circle, draw, minimum size=10mm, fill=orange!15},
+  node distance=2.5cm,
+  arr/.style={-{Stealth[length=3mm]}, thick}
+]
+  \node (i) {$i$};
+  \node[below right=1.2cm and 1.5cm of i] (k) {$k$};
+  \node[above right=1.2cm and 1.5cm of k] (j) {$j$};
+  \draw[arr] (i) -- (k);
+  \draw[arr] (j) -- (k);
+  % No edge between i and j
+  \draw[dashed, gray, thick] (i) -- node[above, draw=none, fill=none, font=\small\itshape, text=red] {NO arco} (j);
+\end{tikzpicture}
+\end{center}
+
+Le v-structure sono identificabili dai dati perch\'e producono un pattern di indipendenza caratteristico: $X_i \indep X_j$ marginalmente, ma $X_i \nindep X_j \mid X_k$ (condizionare su un collider \emph{crea} dipendenza -- il fenomeno detto ``\emph{explaining away}'').
+
+\paragraph{Regole di orientamento:}
+\begin{enumerate}
+  \item \textbf{V-structure}: se $i - k - j$ nello scheletro, $i$ e $j$ non adiacenti, e $k$ non \`e nel separatore di $i$ e $j$, allora orienta $i \to k \gets j$
+  \item \textbf{Propagazione}: se $i \to k - j$ e $i$ non \`e adiacente a $j$, allora $k \to j$ (per evitare nuove v-structure o cicli)
+  \item \textbf{Anti-ciclo}: se esiste un cammino diretto da $i$ a $j$ e l'arco $i - j$ \`e non orientato, orienta $i \to j$
+\end{enumerate}
+
+\subsection{Il CPDAG: archi ambigui}
+
+\begin{definizione}[CPDAG -- Completed Partially Directed Acyclic Graph]
+Il risultato dell'algoritmo PC \`e un \textbf{CPDAG}: un grafo misto con:
+\begin{itemize}
+  \item \textbf{Archi orientati} ($\to$): la direzione \`e determinata dai dati
+  \item \textbf{Archi non orientati} ($-$): la direzione \`e \textbf{ambigua} -- diverse direzioni sarebbero coerenti con le stesse indipendenze condizionali
+\end{itemize}
+Un CPDAG rappresenta un'intera \textbf{classe di equivalenza di Markov}: tutti i DAG che codificano le stesse indipendenze condizionali.
+\end{definizione}
+
+\begin{center}
+\begin{tikzpicture}[
+  every node/.style={circle, draw, minimum size=9mm, fill=blue!10, font=\small},
+  node distance=2cm,
+  arr/.style={-{Stealth[length=3mm]}, thick},
+  undir/.style={thick, blue}
+]
+  \node (a) {$A$};
+  \node[right of=a] (b) {$B$};
+  \node[right of=b] (c) {$C$};
+  \node[below of=b] (d) {$D$};
+
+  \draw[arr] (a) -- (b);        % orientato
+  \draw[undir] (b) -- (c);      % ambiguo
+  \draw[arr] (b) -- (d);        % orientato
+
+  \node[below right=2mm and 8mm of c, draw=none, fill=none, font=\footnotesize] {
+    \begin{tabular}{l}
+    $\to$ = orientato (certo)\\
+    \textcolor{blue}{$-$ = ambiguo}
+    \end{tabular}
+  };
+\end{tikzpicture}
+\end{center}
+
+\begin{progetto}[Nel progetto -- la domanda di ricerca]
+Gli archi \textbf{non orientati} nel CPDAG sono esattamente le ``ambiguit\`a'' della nostra domanda di ricerca. Con i soli dati osservazionali, l'algoritmo PC non riesce a determinare la direzione di alcuni archi. La domanda \`e: \emph{i dati interventionali (con PKC attivato) risolvono queste ambiguit\`a?}
+
+Se nel CPDAG osservazionale l'arco $\text{Raf} - \text{Mek}$ \`e non orientato, e nel CPDAG interventionale diventa $\text{Raf} \to \text{Mek}$, allora l'intervento ha \textbf{risolto l'ambiguit\`a}.
+\end{progetto}
+
+\subsection{In R}
+
+\begin{lstlisting}
+library(pcalg)
+
+# Sufficient statistics per il test gaussiano
+suffStat <- list(C = cor(data_log), n = nrow(data_log))
+
+# Fase 1 sola: scheletro
+skel <- pcalg::skeleton(suffStat, indepTest = gaussCItest,
+                        labels = names(data_log), alpha = 0.05)
+plot(skel)
+
+# Entrambe le fasi: CPDAG completo
+cpdag <- pc(suffStat, indepTest = gaussCItest,
+            labels = names(data_log), alpha = 0.01)
+plot(cpdag)
+
+# Leggere la matrice di adiacenza del CPDAG
+amat <- as(cpdag, "amat")
+# amat[i,j]=1 e amat[j,i]=1  -->  arco non orientato (ambiguo)
+# amat[i,j]=0 e amat[j,i]=1  -->  arco diretto j -> i
+# amat[i,j]=0 e amat[j,i]=0  -->  nessun arco
+\end{lstlisting}

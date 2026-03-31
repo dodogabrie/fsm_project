@@ -1,0 +1,179 @@
+\section{Collegamento al Progetto Flow Cytometry}
+\label{sec:progetto}
+
+Questa sezione riassume come ogni concetto teorico si applica concretamente nel progetto di analisi dei dati di citometria a flusso (Sachs et al., 2005).
+
+\subsection{Il dataset}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Propriet\`a} & \textbf{Valore} \\
+\midrule
+Osservazioni totali & 1766 (853 osservazionali + 913 interventionali) \\
+Variabili & 11 proteine + 1 indicatore di trattamento \\
+Tipo di variabili & Continue (intensit\`a di fluorescenza) \\
+Distribuzione & Asimmetrica a destra $\to$ log-trasformata $\approx$ gaussiana \\
+Ground truth & 17 archi causali noti (Sachs et al.) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{La rete ground truth}
+
+La rete nota di segnalazione proteica contiene 17 archi causali tra le 11 proteine:
+
+\begin{center}
+\begin{tikzpicture}[
+  every node/.style={circle, draw, minimum size=11mm, font=\footnotesize\bfseries},
+  arr/.style={-{Stealth[length=2.5mm]}, thick, gray!70!black},
+  hub/.style={fill=red!20},
+  lip/.style={fill=green!15},
+  prot/.style={fill=orange!15},
+  scale=0.9
+]
+  % Hubs
+  \node[hub] (PKC) at (0,0) {PKC};
+  \node[hub] (PKA) at (3,0) {PKA};
+
+  % Proteins
+  \node[prot] (Raf) at (6,1) {Raf};
+  \node[prot] (Mek) at (6,-1) {Mek};
+  \node[prot] (Erk) at (8.5,-1) {Erk};
+  \node[prot] (Akt) at (8.5,1) {Akt};
+  \node[prot] (p38) at (1.5,-2.5) {p38};
+  \node[prot] (Jnk) at (-1,-2.5) {Jnk};
+
+  % Lipids
+  \node[lip] (PLCg) at (-3,0) {PLCg};
+  \node[lip] (PIP3) at (-3,-1.5) {PIP3};
+  \node[lip] (PIP2) at (-3,-3) {PIP2};
+
+  % PKC arcs (5)
+  \draw[arr] (PKC) -- (Raf);
+  \draw[arr] (PKC) -- (Mek);
+  \draw[arr] (PKC) -- (p38);
+  \draw[arr] (PKC) -- (Jnk);
+  \draw[arr] (PKC) -- (PKA);
+
+  % PKA arcs (6)
+  \draw[arr] (PKA) -- (Raf);
+  \draw[arr] (PKA) -- (Mek);
+  \draw[arr] (PKA) -- (Erk);
+  \draw[arr] (PKA) -- (Akt);
+  \draw[arr] (PKA) -- (p38);
+  \draw[arr] (PKA) -- (Jnk);
+
+  % Cascade
+  \draw[arr] (Raf) -- (Mek);
+  \draw[arr] (Mek) -- (Erk);
+  \draw[arr] (Erk) -- (Akt);
+
+  % Lipid pathway
+  \draw[arr] (PLCg) -- (PIP2);
+  \draw[arr] (PLCg) -- (PIP3);
+  \draw[arr] (PIP3) -- (PIP2);
+
+  % Legend
+  \node[draw=none, fill=none, font=\footnotesize, anchor=west] at (-4.5,1.5) {
+    \begin{tabular}{cl}
+      \tikz\node[hub,minimum size=4mm]{}; & Hub (molte connessioni) \\
+      \tikz\node[prot,minimum size=4mm]{}; & Fosfoproteine \\
+      \tikz\node[lip,minimum size=4mm]{}; & Fosfolipidi \\
+    \end{tabular}
+  };
+\end{tikzpicture}
+\end{center}
+
+Totale: \textbf{17 archi} -- 5 da PKC, 6 da PKA, 3 nella cascata MAPK (Raf$\to$Mek$\to$Erk$\to$Akt), 3 nella via dei fosfolipidi (PLCg$\to$PIP2, PLCg$\to$PIP3, PIP3$\to$PIP2).
+
+\subsection{Mappa concetti $\to$ metodi $\to$ uso nel progetto}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{3.5cm}p{2.5cm}p{3cm}p{4.5cm}}
+\toprule
+\textbf{Concetto} & \textbf{Slide} & \textbf{Funzione R} & \textbf{Uso nel progetto} \\
+\midrule
+Indip.~condizionale & 4-GMR, Cap.~1-2 & \texttt{gaussCItest()} & Test tra coppie di proteine \\
+Correlazione parziale & 4-GMR, Cap.~5 & \texttt{cor()}, \texttt{cov2pcor()} & Heatmap, input per PC \\
+DAG e fattorizzazione & 4-GMR, Cap.~6 & \texttt{empty.graph()}, \texttt{arcs()} & Ground truth (17 archi) \\
+d-Separazione & 4-GMR, Cap.~6-7 & \texttt{dSep()}, \texttt{moralize()} & Verifica indipendenze \\
+Algoritmo PC & 4-GMR, Cap.~9.2 & \texttt{pcalg::pc()} & CPDAG obs e int \\
+Hill-climbing & 4-GMR, Cap.~8 & \texttt{bnlearn::hc()} & DAG completo \\
+BIC & 3-SelModello & Score \texttt{"bic-g"} & Punteggio per HC \\
+Markov equivalence & 4-GMR, Cap.~9 & CPDAG output & Archi ambigui \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Il flusso logico dell'analisi}
+
+\begin{center}
+\begin{tikzpicture}[
+  box/.style={rectangle, draw, rounded corners=3pt, minimum width=4.5cm, minimum height=0.8cm, fill=blue!6, font=\small, align=center},
+  arr/.style={-{Stealth[length=3mm]}, thick},
+  note/.style={font=\scriptsize\itshape, text=gray!70!black},
+  node distance=1.1cm,
+  scale=0.9, every node/.append style={transform shape}
+]
+  \node[box] (raw) {Dati grezzi (1766 $\times$ 12)};
+  \node[box, below=of raw] (log) {Log-trasformazione};
+  \node[box, below=of log] (split) {Split: obs (853) / int (913)};
+
+  \node[box, below left=1cm and 0.5cm of split] (pc_obs) {PC $\to$ CPDAG\textsubscript{obs}};
+  \node[box, below right=1cm and 0.5cm of split] (pc_int) {PC $\to$ CPDAG\textsubscript{int}};
+
+  \node[box, below=2.5cm of split] (compare) {Confronto: ambiguit\`a risolte?};
+
+  \node[box, below=of compare] (hc) {HC / Tabu $\to$ DAG completi};
+  \node[box, below=of hc] (gt) {Confronto con Ground Truth (17 archi)};
+  \node[box, below=of gt] (table) {Tabella: TP, FP, FN, Precisione, Recall};
+
+  \draw[arr] (raw) -- (log);
+  \draw[arr] (log) -- (split);
+  \draw[arr] (split) -| (pc_obs);
+  \draw[arr] (split) -| (pc_int);
+  \draw[arr] (pc_obs) |- (compare);
+  \draw[arr] (pc_int) |- (compare);
+  \draw[arr] (compare) -- (hc);
+  \draw[arr] (hc) -- (gt);
+  \draw[arr] (gt) -- (table);
+
+  % Notes
+  \node[note, right=3mm of log] {per gaussianit\`a (GGM)};
+  \node[note, left=3mm of pc_obs] {$\alpha = 0.01$};
+  \node[note, left=3mm of pc_int] {PKC attivato};
+  \node[note, right=3mm of hc] {score = bic-g};
+\end{tikzpicture}
+\end{center}
+
+\subsection{La domanda di ricerca, formalmente}
+
+Sia $\mathcal{G}_{\text{obs}}$ il CPDAG appreso dall'algoritmo PC sui dati osservazionali e $\mathcal{G}_{\text{int}}$ quello appreso sui dati interventionali (PKC attivato).
+
+Sia $U(\mathcal{G})$ l'insieme degli archi \textbf{non orientati} in un CPDAG $\mathcal{G}$. La domanda di ricerca pu\`o essere formalizzata come:
+
+\begin{quote}
+\emph{Quali archi in $U(\mathcal{G}_{\text{obs}})$ diventano orientati in $\mathcal{G}_{\text{int}}$? La direzione assegnata \`e coerente con la ground truth?}
+\end{quote}
+
+In formule, per ogni arco $\{i,j\} \in U(\mathcal{G}_{\text{obs}})$, controlliamo se nel CPDAG interventionale:
+\begin{enumerate}
+  \item L'arco \`e diventato $i \to j$ o $j \to i$ (\textbf{risolto})
+  \item L'arco \`e ancora non orientato (\textbf{non risolto})
+  \item L'arco \`e scomparso (\textbf{assente})
+\end{enumerate}
+
+L'attivazione di PKC dovrebbe aiutare a risolvere le ambiguit\`a per gli archi che coinvolgono PKC e i suoi target a valle (Raf, Mek, p38, Jnk, PKA).
+
+\subsection{Riferimenti}
+
+\begin{itemize}
+  \item Sachs, K., Perez, O., Pe'er, D., Lauffenburger, D.A., Nolan, G.P. (2005). \emph{Causal Protein-Signaling Networks Derived from Multiparameter Single-Cell Data}. Science, 308(5721), 523--529.
+  \item H{\o}jsgaard, S., Edwards, D., Lauritzen, S. (2012). \emph{Graphical Models with R}. Springer.
+  \item Spirtes, P., Glymour, C., Scheines, R. (1993). \emph{Causation, Prediction, and Search}. Springer.
+  \item Lauritzen, S.L. (1996). \emph{Graphical Models}. Oxford University Press.
+\end{itemize}

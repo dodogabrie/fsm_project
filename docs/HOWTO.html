@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flow Cytometry Project — Guida</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; color: #222; line-height: 1.6; }
+    h1 { border-bottom: 3px solid #2c3e50; padding-bottom: 10px; }
+    h2 { color: #2c3e50; margin-top: 2em; border-bottom: 1px solid #ddd; padding-bottom: 5px; }
+    h3 { color: #34495e; }
+    code { background: #f4f4f4; padding: 2px 6px; border-radius: 3px; font-size: 0.9em; }
+    pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+    pre code { background: none; color: inherit; padding: 0; }
+    table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+    th, td { border: 1px solid #ddd; padding: 10px 12px; text-align: left; }
+    th { background: #2c3e50; color: white; }
+    tr:nth-child(even) { background: #f9f9f9; }
+    .highlight { background: #fff3cd; border-left: 4px solid #ffc107; padding: 12px 15px; margin: 15px 0; border-radius: 4px; }
+    .core { background: #d4edda; border-left: 4px solid #28a745; padding: 12px 15px; margin: 15px 0; border-radius: 4px; }
+    .warning { background: #f8d7da; border-left: 4px solid #dc3545; padding: 12px 15px; margin: 15px 0; border-radius: 4px; }
+    .arrow { color: #e74c3c; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+<h1>Flow Cytometry Project &mdash; Guida all'Analisi</h1>
+
+<p><strong>Corso:</strong> Foundations of Statistical Modelling (FSM 2025-26)<br>
+<strong>Dataset:</strong> Sachs et al. (2005), <em>Science</em> 308, pp. 523-529<br>
+<strong>Domanda di ricerca:</strong> <em>Come i dati interventionali risolvono le ambiguit&agrave; dello structure learning osservazionale nelle reti di segnalazione proteica?</em></p>
+
+<hr>
+
+<h2>Prerequisiti</h2>
+
+<ol>
+  <li><strong>R 4.3.3+</strong> installato</li>
+  <li>Eseguire <code>install_packages.sh</code> per installare tutti i pacchetti R necessari:
+    <pre><code>cd ~/Documents/Universita/STATISTICAL\ LEARNIN/Esame/Progetto/FSM
+bash scripts/install_packages.sh
+bash scripts/install_bioc.sh</code></pre>
+    Aspettare fino a vedere la tabella di verifica con tutti i pacchetti segnati "OK".
+  </li>
+</ol>
+
+<p><strong>Pacchetti necessari:</strong></p>
+<table>
+  <tr><th>Pacchetto</th><th>Scopo</th></tr>
+  <tr><td><code>bnlearn</code></td><td>Structure learning per reti bayesiane (hill-climbing, tabu search)</td></tr>
+  <tr><td><code>pcalg</code></td><td>Algoritmo PC per la scoperta causale</td></tr>
+  <tr><td><code>igraph</code></td><td>Manipolazione di grafi</td></tr>
+  <tr><td><code>gRbase</code></td><td>Infrastruttura per modelli grafici</td></tr>
+  <tr><td><code>Rgraphviz</code></td><td>Visualizzazione di grafi (DAG)</td></tr>
+  <tr><td><code>ggplot2</code></td><td>Grafici</td></tr>
+  <tr><td><code>corrplot</code></td><td>Heatmap delle correlazioni</td></tr>
+  <tr><td><code>reshape2</code></td><td>Ristrutturazione dati per ggplot</td></tr>
+</table>
+
+<h2>Come Eseguire</h2>
+
+<p>Da RStudio, aprire il progetto e lanciare:</p>
+<pre><code>source("scripts/analysis.R")</code></pre>
+
+<p>Oppure da terminale:</p>
+<pre><code>cd ~/Documents/Universita/STATISTICAL\ LEARNIN/Esame/Progetto/FSM
+Rscript scripts/analysis.R</code></pre>
+
+<p>Lo script impiega circa <strong>1-2 minuti</strong>.</p>
+
+<hr>
+
+<h2>Cosa Fa lo Script &mdash; Sezione per Sezione</h2>
+
+<!-- Section 1 -->
+<h3>Sezione 1 &mdash; Caricamento e Preparazione Dati</h3>
+<ul>
+  <li>Carica <code>flow_data.RData</code> (1766 osservazioni, 12 variabili)</li>
+  <li>Divide il dataset in 3 sottoinsiemi:
+    <ul>
+      <li><code>flow_obs</code> &mdash; 853 cellule osservazionali (nessuna perturbazione)</li>
+      <li><code>flow_int</code> &mdash; 913 cellule interventionali (proteina PKC attivata)</li>
+      <li><code>flow_all</code> &mdash; entrambi combinati</li>
+    </ul>
+  </li>
+  <li>Le 11 proteine misurate: Raf, Mek, PLCg, PIP2, PIP3, Erk, Akt, PKA, PKC, p38, Jnk</li>
+</ul>
+
+<!-- Section 2 -->
+<h3>Sezione 2 &mdash; Analisi Esplorativa (EDA)</h3>
+<ul>
+  <li><strong>Grafici di densit&agrave;</strong> per ogni proteina, divisi per condizione (obs vs int)
+    <ul>
+      <li>Scala originale <span class="arrow">&rarr;</span> distribuzioni asimmetriche a destra</li>
+      <li>Scala logaritmica <span class="arrow">&rarr;</span> approssimativamente gaussiane, migliori per i metodi di structure learning</li>
+    </ul>
+  </li>
+  <li><strong>Heatmap delle correlazioni</strong> per obs e int separatamente (su scala log) &mdash; primo indizio visivo di quali proteine sono associate</li>
+</ul>
+
+<p><strong>File prodotti:</strong></p>
+<table>
+  <tr><th>File</th><th>Contenuto</th></tr>
+  <tr><td><code>output/fig_distributions.pdf</code></td><td>Densit&agrave; delle abbondanze grezze</td></tr>
+  <tr><td><code>output/fig_distributions_log.pdf</code></td><td>Densit&agrave; dopo trasformazione logaritmica</td></tr>
+  <tr><td><code>output/fig_correlation_heatmaps.pdf</code></td><td>Matrici di correlazione affiancate</td></tr>
+</table>
+
+<!-- Section 3 -->
+<h3>Sezione 3 &mdash; Rete Ground Truth</h3>
+<p>Codifica i <strong>17 archi causali noti</strong> dal paper di Sachs et al. (2005), Fig. 3A:</p>
+<ul>
+  <li>PKA <span class="arrow">&rarr;</span> Raf <span class="arrow">&rarr;</span> Mek <span class="arrow">&rarr;</span> Erk <span class="arrow">&rarr;</span> Akt</li>
+  <li>PKC <span class="arrow">&rarr;</span> Raf, PKC <span class="arrow">&rarr;</span> Mek, PKC <span class="arrow">&rarr;</span> p38, PKC <span class="arrow">&rarr;</span> Jnk, PKC <span class="arrow">&rarr;</span> PKA</li>
+  <li>PLCg <span class="arrow">&rarr;</span> PIP3 <span class="arrow">&rarr;</span> PIP2</li>
+  <li>PKA <span class="arrow">&rarr;</span> p38, PKA <span class="arrow">&rarr;</span> Jnk, PKA <span class="arrow">&rarr;</span> Erk, PKA <span class="arrow">&rarr;</span> Akt</li>
+</ul>
+<p>Questa rete &egrave; il <strong>benchmark</strong> contro cui confrontiamo tutte le reti apprese.</p>
+<p><strong>File prodotto:</strong> <code>output/fig_ground_truth.pdf</code></p>
+
+<!-- Section 4 -->
+<h3>Sezione 4 &mdash; Structure Learning: Dati Osservazionali</h3>
+<p>Tre algoritmi sulle 853 cellule osservazionali (log-trasformate):</p>
+
+<div class="highlight">
+  <strong>1. Algoritmo PC</strong> (constraint-based, da <code>pcalg</code>)
+  <ul>
+    <li>Testa l'indipendenza condizionale tra tutte le coppie di proteine</li>
+    <li>Rimuove gli archi dove l'indipendenza &egrave; confermata</li>
+    <li>Orienta gli archi usando v-structure e regole di propagazione</li>
+    <li>Restituisce un <strong>CPDAG</strong>: alcuni archi restano <em>non orientati</em> (direzione ambigua)</li>
+    <li>Alpha = 0.01 (livello di significativit&agrave; per i test di indipendenza)</li>
+  </ul>
+</div>
+
+<div class="highlight">
+  <strong>2. Hill-Climbing</strong> (score-based, da <code>bnlearn</code>)
+  <ul>
+    <li>Parte da un grafo vuoto, aggiunge/rimuove/inverte archi per massimizzare il punteggio BIC</li>
+    <li>Restituisce un DAG completamente orientato (nessuna ambiguit&agrave;)</li>
+  </ul>
+</div>
+
+<div class="highlight">
+  <strong>3. Tabu Search</strong> (score-based, da <code>bnlearn</code>)
+  <ul>
+    <li>Come hill-climbing ma pu&ograve; sfuggire a ottimi locali grazie a una lista tab&ugrave;</li>
+  </ul>
+</div>
+
+<p>Tutti e tre sono confrontati con la ground truth: true positives (TP), false positives (FP), false negatives (FN).</p>
+<p><strong>File prodotti:</strong> <code>output/fig_pc_obs.pdf</code>, <code>output/fig_hc_obs.pdf</code></p>
+
+<!-- Section 5 -->
+<h3>Sezione 5 &mdash; Structure Learning: Dati Interventionali</h3>
+<p>Stessi tre algoritmi sulle 913 cellule interventionali (PKC attivato).</p>
+<p><strong>Idea chiave:</strong> dato che PKC &egrave; attivata artificialmente, gli archi a valle di PKC dovrebbero essere pi&ugrave; facili da individuare e orientare correttamente.</p>
+<p><strong>File prodotti:</strong> <code>output/fig_pc_int.pdf</code>, <code>output/fig_hc_int.pdf</code></p>
+
+<!-- Section 6 -->
+<h3>Sezione 6 &mdash; Structure Learning: Dati Combinati</h3>
+<p>Esegue hill-climbing e tabu su tutte le 1766 cellule insieme. Testa se pi&ugrave; dati (indipendentemente dalla condizione) migliorano il recupero della rete.</p>
+
+<!-- Section 7 -->
+<h3>Sezione 7 &mdash; Analisi della Risoluzione delle Ambiguit&agrave;</h3>
+<div class="core">
+  <strong>Questa &egrave; la parte centrale della domanda di ricerca.</strong>
+  <ul>
+    <li>Estrae le matrici di adiacenza dai CPDAG dell'algoritmo PC (obs e int)</li>
+    <li>Identifica gli <strong>archi non orientati</strong> nel CPDAG osservazionale (= direzioni ambigue)</li>
+    <li>Controlla ciascuno nel CPDAG interventionale:
+      <ul>
+        <li>&Egrave; diventato <strong>orientato</strong>? <span class="arrow">&rarr;</span> RISOLTO</li>
+        <li>Ancora non orientato? <span class="arrow">&rarr;</span> NON RISOLTO</li>
+        <li>Scomparso? <span class="arrow">&rarr;</span> ASSENTE</li>
+      </ul>
+    </li>
+    <li>Stampa una tabella che mostra quali ambiguit&agrave; l'intervento su PKC ha risolto</li>
+  </ul>
+</div>
+
+<!-- Section 8 -->
+<h3>Sezione 8 &mdash; Analisi di Sensitivit&agrave;</h3>
+<p>Esegue l'algoritmo PC a 5 diversi livelli di alpha (0.001, 0.005, 0.01, 0.05, 0.1) per entrambe le condizioni.</p>
+<ul>
+  <li>Alpha basso <span class="arrow">&rarr;</span> meno archi (test di indipendenza pi&ugrave; severi)</li>
+  <li>Alpha alto <span class="arrow">&rarr;</span> pi&ugrave; archi (pi&ugrave; liberali)</li>
+  <li>Traccia il numero totale di archi e quelli non orientati per ogni livello</li>
+</ul>
+
+<!-- Section 9 -->
+<h3>Sezione 9 &mdash; Tabella Riassuntiva</h3>
+<p>Stampa una tabella finale che confronta tutti i metodi su tutte le condizioni:</p>
+
+<table>
+  <tr><th>Metodo</th><th>Archi</th><th>TP</th><th>FP</th><th>FN</th><th>Precisione</th><th>Recall</th></tr>
+  <tr><td colspan="7" style="text-align:center; color:#999;"><em>valori calcolati dallo script</em></td></tr>
+</table>
+
+<ul>
+  <li><strong>Precisione</strong> = TP / (TP + FP) &mdash; "degli archi che ho trovato, quanti sono veri?"</li>
+  <li><strong>Recall</strong> = TP / (TP + FN) &mdash; "degli archi veri, quanti ne ho trovati?"</li>
+</ul>
+
+<hr>
+
+<h2>Tutti i File Prodotti</h2>
+
+<table>
+  <tr><th>File</th><th>Contenuto</th></tr>
+  <tr><td><code>output/fig_distributions.pdf</code></td><td>Densit&agrave; delle abbondanze proteiche per condizione</td></tr>
+  <tr><td><code>output/fig_distributions_log.pdf</code></td><td>Densit&agrave; log-trasformate per condizione</td></tr>
+  <tr><td><code>output/fig_correlation_heatmaps.pdf</code></td><td>Matrici di correlazione (obs vs int)</td></tr>
+  <tr><td><code>output/fig_ground_truth.pdf</code></td><td>La rete nota di segnalazione a 17 archi</td></tr>
+  <tr><td><code>output/fig_pc_obs.pdf</code></td><td>Risultato algoritmo PC sui dati osservazionali</td></tr>
+  <tr><td><code>output/fig_hc_obs.pdf</code></td><td>Risultato hill-climbing sui dati osservazionali</td></tr>
+  <tr><td><code>output/fig_pc_int.pdf</code></td><td>Risultato algoritmo PC sui dati interventionali</td></tr>
+  <tr><td><code>output/fig_hc_int.pdf</code></td><td>Risultato hill-climbing sui dati interventionali</td></tr>
+</table>
+
+<hr>
+
+<h2>Risoluzione Problemi</h2>
+
+<div class="warning">
+  <strong>"there is no package called X"</strong> &mdash; Rieseguire <code>bash install_packages.sh</code>
+</div>
+<div class="warning">
+  <strong>"cannot open file 'analysis.R'"</strong> &mdash; Assicurarsi di lanciare <code>Rscript scripts/analysis.R</code> dalla cartella FSM/
+</div>
+<div class="warning">
+  <strong>I grafici non appaiono</strong> &mdash; Controllare i file PDF nella cartella del progetto; vengono salvati sempre, indipendentemente dalla visualizzazione a schermo
+</div>
+
+</body>
+</html>

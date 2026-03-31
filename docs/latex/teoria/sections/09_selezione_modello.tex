@@ -1,0 +1,155 @@
+\section{Selezione del Modello}
+\label{sec:selezione}
+
+Questa sezione copre i fondamenti della selezione del modello, che sono alla base sia della regressione classica che dei metodi score-based per reti bayesiane.
+
+\subsection{Il problema}
+
+Data una classe di modelli statistici di complessit\`a crescente:
+\[
+  \mathcal{F}_p(\theta; X) = \{F_d(\theta; X) : \theta \in \Theta_d,\, d \leq p\}
+\]
+il problema \`e scegliere la dimensione $d$ (quanti parametri, quante variabili, quanti archi) che meglio bilancia \textbf{adattamento} e \textbf{parsimonia}.
+
+\subsection{Il tradeoff bias-varianza}
+
+Aggiungere variabili (o archi) a un modello ha due effetti opposti:
+
+\begin{itemize}
+  \item \textbf{Diminuisce la distorsione} (bias): il modello si adatta meglio ai dati, le previsioni sono meno sistematicamente errate
+  \item \textbf{Aumenta la varianza}: il modello diventa pi\`u sensibile alle fluttuazioni campionarie, le stime sono meno stabili
+\end{itemize}
+
+Ricordando dalla teoria della stima puntuale:
+\[
+  \text{MSE}(\hat\theta) = \text{Bias}^2(\hat\theta) + \text{Var}(\hat\theta)
+\]
+
+Il modello ottimale \`e quello che \textbf{minimizza l'MSE totale}, cio\`e trova il giusto compromesso.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[
+  width=10cm, height=6cm,
+  xlabel={Complessit\`a del modello ($d$)},
+  ylabel={Errore},
+  xmin=0, xmax=10,
+  ymin=0, ymax=5,
+  legend pos=north east,
+  axis lines=left,
+  xtick=\empty, ytick=\empty
+]
+\addplot[thick, blue, domain=0.5:9.5, samples=50] {4*exp(-0.5*x)};
+\addlegendentry{Bias$^2$}
+\addplot[thick, red, domain=0.5:9.5, samples=50] {0.1*x^1.3};
+\addlegendentry{Varianza}
+\addplot[thick, black, dashed, domain=0.5:9.5, samples=50] {4*exp(-0.5*x) + 0.1*x^1.3};
+\addlegendentry{MSE totale}
+\draw[gray, dashed] (axis cs:3.2,0) -- (axis cs:3.2,2.5);
+\node[font=\footnotesize] at (axis cs:3.2,-0.3) {ottimo};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\subsection{Metodo del p-value (stepwise)}
+
+Il metodo pi\`u intuitivo seleziona variabili in base alla significativit\`a statistica dei loro coefficienti.
+
+\paragraph{Backward:} parti dal modello completo, rimuovi iterativamente la variabile con p-value pi\`u alto (se $> \alpha$, tipicamente 0.05), fino a quando tutte le variabili rimaste sono significative.
+
+\paragraph{Forward:} parti dal modello nullo (solo intercetta), aggiungi iterativamente la variabile con p-value pi\`u basso (se $< \alpha$), fino a quando nessuna variabile aggiuntiva \`e significativa.
+
+\paragraph{Misto:} combina forward e backward: aggiungi variabili, ma rimuovi quelle che diventano non significative dopo l'aggiunta di nuove.
+
+\textbf{Svantaggi:}
+\begin{itemize}
+  \item Il risultato \textbf{dipende dall'ordine} delle operazioni
+  \item I tre metodi possono dare \textbf{risultati diversi}
+  \item Il p-value d\`a informazione solo euristica; la dimensione esatta del test non \`e nota nel contesto di selezione sequenziale
+\end{itemize}
+
+\subsection{AIC: Akaike Information Criterion}
+
+\begin{formula}[AIC]
+\[
+  \text{AIC}_d = 2|d| - 2\,\ell(\hat\theta_d; X)
+\]
+dove $|d|$ \`e il numero di parametri e $\ell(\hat\theta_d; X)$ la log-verosimiglianza massimizzata. Si sceglie il modello con \textbf{minimo AIC}.
+\end{formula}
+
+\paragraph{Fondamento teorico:} l'AIC \`e un'approssimazione della \textbf{divergenza di Kullback-Leibler} tra il modello vero $F(X)$ e il modello stimato $F_d(\hat\theta; X)$:
+\[
+  K\bigl(F, F_d(\hat\theta)\bigr) = \mathbb{E}\left[\log\frac{F(X)}{F_d(\hat\theta; X)}\right]
+\]
+Akaike (1973) mostr\`o che la log-verosimiglianza $\ell(\hat\theta_d; X)$ sovrastima l'adattamento del modello vero di circa $|d|$ (il numero di parametri), da cui la penalizzazione $2|d|$.
+
+\paragraph{Propriet\`a:} l'AIC tende a selezionare modelli con \textbf{errore di predizione minimo}.
+
+\subsection{BIC: Bayesian Information Criterion}
+
+\begin{formula}[BIC]
+\[
+  \text{BIC}_d = |d| \cdot \log(n) - 2\,\ell(\hat\theta_d; X)
+\]
+Si sceglie il modello con \textbf{minimo BIC}.
+\end{formula}
+
+\paragraph{Fondamento teorico:} il BIC approssima il logaritmo della \textbf{verosimiglianza marginale} $P(X \mid M_d)$ nel framework bayesiano:
+\[
+  \log P(X \mid M_d) \approx \ell(\hat\theta_d; X) - \frac{|d|}{2} \log(n)
+\]
+Massimizzare la verosimiglianza marginale equivale a scegliere il modello con la massima \textbf{probabilit\`a a posteriori} (a priori uniformi sui modelli).
+
+\subsection{Confronto AIC vs BIC}
+
+\begin{align*}
+  \text{pen}_{\text{AIC}}(d) &= 2|d| \\
+  \text{pen}_{\text{BIC}}(d) &= |d| \cdot \log(n)
+\end{align*}
+
+Per $n > e^2 \approx 7.39$ (cio\`e praticamente sempre), $\log(n) > 2$ e quindi:
+\[
+  \text{pen}_{\text{BIC}} > \text{pen}_{\text{AIC}}
+\]
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lcc}
+\toprule
+\textbf{Propriet\`a} & \textbf{AIC} & \textbf{BIC} \\
+\midrule
+Penalizzazione & $2|d|$ & $|d|\log(n)$ \\
+Per $n$ grande & Meno penalizzante & Pi\`u penalizzante \\
+Tendenza & Modelli pi\`u complessi & Modelli pi\`u \textbf{parsimoniosi} \\
+Propriet\`a teorica & Min.~errore predittivo & \textbf{Consistente} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Consistente} significa che per $n \to \infty$, il BIC seleziona il modello vero con probabilit\`a 1 (se il modello vero \`e nella classe considerata).
+
+\subsection{In R}
+
+\begin{lstlisting}
+# Regressione lineare
+mq <- lm(y ~ x1 + x2 + x3 + x4)
+mq0 <- lm(y ~ 1)
+
+# Stepwise con step()
+step(mq, direction="backward", k=2)         # AIC backward
+step(mq, direction="backward", k=log(n))    # BIC backward
+step(mq0, scope=formula(mq),
+     direction="forward", k=2)              # AIC forward
+
+# Per modelli grafici gaussiani (gRim)
+sat <- cmod(~.^., data=mydata)
+stepwise(sat)                    # AIC
+stepwise(sat, k=log(nrow(mydata)))  # BIC
+
+# Per reti bayesiane (bnlearn)
+hc(data, score="bic-g")    # usa BIC internamente
+\end{lstlisting}
+
+\begin{progetto}[Nel progetto]
+Il punteggio BIC usato da \texttt{bnlearn::hc()} e \texttt{tabu()} \`e esattamente il BIC applicato allo spazio dei DAG. Ogni mossa locale (aggiungere/rimuovere/invertire un arco) \`e valutata dal cambio in BIC. L'algoritmo \texttt{pc()} non usa il BIC ma i test di indipendenza condizionale (approccio diverso, stessi dati).
+\end{progetto}

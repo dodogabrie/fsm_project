@@ -1,0 +1,163 @@
+\section{Modelli Grafici Gaussiani (GGM)}
+\label{sec:ggm}
+
+Questa sezione \`e il ponte tra la teoria dei grafi e la statistica applicata. Quando le variabili sono continue e seguono una distribuzione normale multivariata, le indipendenze condizionali si leggono in modo molto elegante da una singola matrice.
+
+\subsection{Il setup}
+
+Supponiamo che il nostro vettore aleatorio segua una distribuzione normale multivariata:
+\[
+  X_V = (X_1, \ldots, X_p) \sim \mathcal{N}_p(\mu, \Sigma)
+\]
+dove $\mu \in \mathbb{R}^p$ \`e il vettore delle medie e $\Sigma$ \`e la matrice di varianza-covarianza $p \times p$ (simmetrica, definita positiva).
+
+La distribuzione \`e completamente specificata da $\mu$ e $\Sigma$. La densit\`a congiunta \`e:
+\[
+  f(x) = \frac{1}{(2\pi)^{p/2} |\Sigma|^{1/2}} \exp\left\{ -\frac{1}{2}(x - \mu)^\top \Sigma^{-1} (x - \mu) \right\}
+\]
+
+\subsection{La matrice di concentrazione}
+
+\begin{definizione}[Matrice di concentrazione]
+La \textbf{matrice di concentrazione} (o matrice di precisione) \`e l'inversa della matrice di covarianza:
+\[
+  K = \Sigma^{-1}
+\]
+I suoi elementi sono denotati $k_{ij}$. Questa matrice \`e il parametro chiave dei modelli grafici gaussiani, tanto che sono anche chiamati \textbf{concentration graph models}.
+\end{definizione}
+
+\textbf{Perch\'e \`e cos\`i importante?} Perch\'e i suoi elementi codificano direttamente le indipendenze condizionali.
+
+\subsection{Il risultato fondamentale}
+
+\begin{formula}[Teorema fondamentale dei GGM]
+Per un vettore gaussiano $X_V \sim \mathcal{N}_p(\mu, \Sigma)$, le seguenti affermazioni sono equivalenti:
+\begin{enumerate}
+  \item $k_{ij} = 0$ \quad (l'elemento $(i,j)$ della matrice di concentrazione \`e zero)
+  \item $\rho_{ij \mid V \setminus \{i,j\}} = 0$ \quad (la correlazione parziale tra $X_i$ e $X_j$ dato tutto il resto \`e zero)
+  \item $X_i \indep X_j \mid X_{V \setminus \{i,j\}}$ \quad (indipendenza condizionale)
+\end{enumerate}
+In formule, la \textbf{correlazione parziale} si calcola dalla matrice di concentrazione come:
+\[
+  \rho_{ij \mid V \setminus \{i,j\}} = -\frac{k_{ij}}{\sqrt{k_{ii} \cdot k_{jj}}}
+\]
+\end{formula}
+
+Questo risultato dice che per leggere le indipendenze condizionali in un modello gaussiano, basta guardare gli \textbf{zeri nella matrice} $K = \Sigma^{-1}$. Ogni zero corrisponde a un arco mancante nel grafo.
+
+\subsection{Correlazione vs correlazione parziale}
+
+\`E essenziale capire la differenza tra questi due concetti:
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Correlazione} $\rho_{ij}$: misura l'associazione lineare \emph{marginale} tra $X_i$ e $X_j$, senza controllare per nessun'altra variabile. Si legge dalla matrice $\Sigma$ (o dalla sua versione standardizzata $R$).
+
+  \item \textbf{Correlazione parziale} $\rho_{ij \mid V \setminus \{i,j\}}$: misura l'associazione lineare \emph{residua} tra $X_i$ e $X_j$ \emph{dopo aver rimosso} l'effetto lineare di tutte le altre variabili. Si legge dalla matrice $K = \Sigma^{-1}$.
+\end{itemize}
+
+\begin{esempio}[Correlazione spuria]
+Consideriamo tre variabili: $X_1$ (temperatura), $X_2$ (vendite di gelati), $X_3$ (annegamenti). Osserviamo che $\rho_{23} > 0$ (correlazione alta tra gelati e annegamenti). Ma questo non significa che mangiare gelati causi annegamenti! La correlazione \`e ``spuria'': entrambe le variabili dipendono dalla temperatura.
+
+La correlazione \textbf{parziale} $\rho_{23 \mid 1}$ (controllando per la temperatura) sar\`a circa zero: una volta che sappiamo la temperatura, sapere quanti gelati sono venduti non ci dice nulla sugli annegamenti.
+
+Nel grafo, l'arco $X_2 - X_3$ sar\`a \textbf{assente}, mentre gli archi $X_1 - X_2$ e $X_1 - X_3$ saranno presenti:
+
+\begin{center}
+\begin{tikzpicture}[
+  every node/.style={circle, draw, minimum size=10mm, fill=blue!10, font=\small},
+  node distance=2.5cm
+]
+  \node (1) {$X_1$};
+  \node[below left of=1] (2) {$X_2$};
+  \node[below right of=1] (3) {$X_3$};
+  \draw[thick] (1) -- (2);
+  \draw[thick] (1) -- (3);
+  % No edge between 2 and 3
+  \node[right=5mm of 1, draw=none, fill=none, font=\footnotesize\itshape, text=gray] {Temp};
+  \node[left=3mm of 2, draw=none, fill=none, font=\footnotesize\itshape, text=gray] {Gelati};
+  \node[right=3mm of 3, draw=none, fill=none, font=\footnotesize\itshape, text=gray] {Anneg.};
+\end{tikzpicture}
+\end{center}
+\end{esempio}
+
+\subsection{Collegamento con la regressione lineare}
+
+La correlazione parziale ha un'interpretazione diretta in termini di regressione. Se facciamo la regressione di $X_i$ su tutte le altre variabili $X_{V \setminus i}$ e la regressione di $X_j$ su tutte le altre $X_{V \setminus j}$, la correlazione parziale $\rho_{ij \mid V \setminus \{i,j\}}$ \`e la correlazione tra i \textbf{residui} delle due regressioni.
+
+In formule, nel modello di regressione multipla:
+\[
+  X_j = \alpha_j + \sum_{k \neq j} \beta_{jk} X_k + \varepsilon_j
+\]
+il coefficiente di regressione parziale $\beta_{jk}$ \`e proporzionale alla correlazione parziale. In particolare, $\beta_{jk} = 0 \iff \rho_{jk \mid V \setminus \{j,k\}} = 0$.
+
+\subsection{Stima e test}
+
+Dato un campione $x_1, \ldots, x_n$ da $\mathcal{N}_p(\mu, \Sigma)$:
+
+\paragraph{Stime MLE:}
+\[
+  \hat{\mu} = \bar{x}, \qquad \hat{\Sigma} = S = \frac{1}{n} \sum_{i=1}^n (x_i - \bar{x})(x_i - \bar{x})^\top, \qquad \hat{K} = S^{-1}
+\]
+
+\paragraph{Correlazioni parziali stimate:}
+\[
+  \hat{\rho}_{ij \mid V \setminus \{i,j\}} = -\frac{\hat{k}_{ij}}{\sqrt{\hat{k}_{ii} \cdot \hat{k}_{jj}}}
+\]
+
+\paragraph{Test di indipendenza condizionale:} Per testare $H_0: \rho_{ij \mid V \setminus \{i,j\}} = 0$, si usa la trasformazione di Fisher:
+\[
+  z = \frac{\sqrt{n - |S| - 2}}{2} \log\frac{1 + \hat{\rho}}{1 - \hat{\rho}} \overset{H_0}{\sim} \mathcal{N}(0,1)
+\]
+dove $|S|$ \`e la cardinalit\`a dell'insieme di condizionamento. Questo \`e il test \texttt{gaussCItest} usato dall'algoritmo PC nel pacchetto \texttt{pcalg}.
+
+\subsection{Selezione del modello per GGM}
+
+Esistono vari metodi per selezionare quali archi includere (cio\`e quali correlazioni parziali sono significativamente diverse da zero):
+
+\begin{enumerate}
+  \item \textbf{Soglia (threshold)}: includi l'arco se $|\hat{\rho}_{ij \mid \cdot}| > \tau$ per qualche soglia $\tau$
+  \item \textbf{Stepwise} (AIC/BIC): procedura forward/backward nello spazio dei grafi
+  \item \textbf{SIN} (Simultaneous Inference in Networks): test multipli con correzione per la molteplicit\`a
+  \item \textbf{Glasso} (Graphical Lasso): massimizzazione della log-verosimiglianza penalizzata con norma $L_1$:
+  \[
+    \hat{K} = \arg\max_K \left\{ \log\det(K) - \text{tr}(KS) - \rho \|K\|_1 \right\}
+  \]
+  dove $\rho > 0$ controlla la sparsit\`a: pi\`u $\rho$ \`e grande, pi\`u zeri in $\hat{K}$, pi\`u archi rimossi.
+\end{enumerate}
+
+\begin{lstlisting}
+# In R: selezione del modello per GGM
+S <- cov.wt(data, method="ML")$cov
+K <- solve(S)                         # concentrazione
+PC <- cov2pcor(S)                     # correlazioni parziali
+
+# Stepwise con gRim
+sat <- cmod(~.^., data=mydata)        # modello saturo
+bic_model <- stepwise(sat, k=log(n))  # backward BIC
+
+# Glasso
+library(glasso)
+res <- glasso(cor(data), rho=0.1)     # rho: parametro di penalita'
+\end{lstlisting}
+
+\begin{progetto}[Nel progetto]
+Usiamo i dati log-trasformati delle 11 proteine (approssimativamente gaussiani). La matrice di correlazione \`e l'input principale:
+\begin{itemize}
+  \item Per l'algoritmo PC: \texttt{suffStat <- list(C = cor(data), n = nrow(data))}
+  \item Per le heatmap: \texttt{corrplot(cor(data))}
+\end{itemize}
+Ogni test dell'algoritmo PC \`e un test $H_0: \rho_{ij \mid S} = 0$ per qualche insieme di condizionamento $S$.
+\end{progetto}
+
+\subsection{Devianza e confronto tra modelli}
+
+La \textbf{devianza} di un modello ridotto rispetto al modello saturo \`e:
+\[
+  D = 2(\hat{\ell}_{\text{sat}} - \hat{\ell}_{\text{mod}}) = n \left[ \log\frac{\det(\hat{K})}{\det(S^{-1})} \right] - n \log\det(S \hat{K})
+\]
+Sotto $H_0$ (il modello ridotto \`e corretto): $D \sim \chi^2_k$ dove $k$ \`e la differenza nel numero di parametri.
+
+Il test del \textbf{rapporto di verosimiglianza} per confrontare due modelli annidati $M_1 \subset M_0$:
+\[
+  \Lambda = 2(\hat{\ell}_0 - \hat{\ell}_1) = n \log\frac{\det(\hat{K}_0)}{\det(\hat{K}_1)} \overset{H_0}{\sim} \chi^2_{k_1 - k_0}
+\]

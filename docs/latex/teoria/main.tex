@@ -1,0 +1,111 @@
+\documentclass[a4paper,11pt]{article}
+
+% --- Encoding & Language ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[italian]{babel}
+
+% --- Math ---
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+
+% --- Graphics ---
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,shapes.misc,decorations.markings}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% --- Layout ---
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{parskip}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+
+% --- Code listings ---
+\usepackage{listings}
+\lstset{
+  language=R,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  stringstyle=\color{red!60!black},
+  commentstyle=\color{green!50!black}\itshape,
+  backgroundcolor=\color{gray!8},
+  frame=single,
+  rulecolor=\color{gray!30},
+  breaklines=true,
+  showstringspaces=false,
+  columns=flexible,
+  tabsize=2
+}
+
+% --- Colors ---
+\usepackage{xcolor}
+\definecolor{defbg}{HTML}{E8EAF6}
+\definecolor{defborder}{HTML}{3F51B5}
+\definecolor{formbg}{HTML}{FFF8E1}
+\definecolor{formborder}{HTML}{FFC107}
+\definecolor{projbg}{HTML}{FCE4EC}
+\definecolor{projborder}{HTML}{E91E63}
+\definecolor{exbg}{HTML}{E8F5E9}
+\definecolor{exborder}{HTML}{4CAF50}
+
+% --- Boxes ---
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+
+\newtcolorbox{definizione}[1][]{
+  colback=defbg, colframe=defborder, fonttitle=\bfseries,
+  title={#1}, breakable, boxrule=0.5pt, left=6pt, right=6pt
+}
+\newtcolorbox{formula}[1][]{
+  colback=formbg, colframe=formborder, fonttitle=\bfseries,
+  title={#1}, breakable, boxrule=0.5pt, left=6pt, right=6pt
+}
+\newtcolorbox{progetto}[1][]{
+  colback=projbg, colframe=projborder, fonttitle=\bfseries,
+  title={#1}, breakable, boxrule=0.5pt, left=6pt, right=6pt
+}
+\newtcolorbox{esempio}[1][]{
+  colback=exbg, colframe=exborder, fonttitle=\bfseries,
+  title={#1}, breakable, boxrule=0.5pt, left=6pt, right=6pt
+}
+
+% --- Theorems ---
+\newtheorem{teorema}{Teorema}[section]
+\newtheorem{proposizione}[teorema]{Proposizione}
+\theoremstyle{definition}
+\newtheorem{defn}[teorema]{Definizione}
+
+% --- Hyperlinks ---
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue!60!black, urlcolor=blue!60!black}
+
+% --- Independence symbol ---
+\newcommand{\indep}{\perp\!\!\!\perp}
+\newcommand{\nindep}{\not\!\perp\!\!\!\perp}
+
+% --- Title ---
+\title{\textbf{Background Teorico per il Progetto Flow Cytometry}\\[0.5em]
+\large Modelli Grafici, Selezione del Modello e Reti Bayesiane\\[0.3em]
+\normalsize Foundations of Statistical Modelling -- FSM 2025-26}
+\author{Basato sulle slide del corso di Prof.~Lupparelli \& Prof.~Mattei}
+\date{Universit\`a di Firenze -- DiSIA}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+\input{sections/01_grafi_intro}
+\input{sections/02_grafi_non_orientati}
+\input{sections/03_markov}
+\input{sections/04_ggm}
+\input{sections/05_dag}
+\input{sections/06_reti_bayesiane}
+\input{sections/07_pc_algorithm}
+\input{sections/08_score_based}
+\input{sections/09_selezione_modello}
+\input{sections/10_collegamento_progetto}
+
+\end{document}

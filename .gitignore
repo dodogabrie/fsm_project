@@ -1,0 +1,28 @@
+# Copyrighted PDFs and papers
+Graphical-Models-with-R.pdf
+Sachs et al. 2005.pdf
+causaldata.pdf
+Martin et al. 2007.html
+
+# Auto-generated R plots
+Rplots.pdf
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+*.bbl
+*.blg
+
+# R session files
+.Rhistory
+.RData
+.Rproj.user/
+
+# OS files
+.DS_Store
+Thumbs.db

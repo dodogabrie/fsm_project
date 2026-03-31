@@ -1,0 +1,147 @@
+\section{Metodi Score-Based: Hill-Climbing e Tabu Search}
+\label{sec:scorebased}
+
+L'approccio \textbf{score-based} \`e alternativo al constraint-based (PC). Invece di testare indipendenze condizionali, assegna un \textbf{punteggio numerico} a ogni possibile DAG e cerca il DAG con il punteggio migliore.
+
+\subsection{L'idea}
+
+Lo spazio di tutti i possibili DAG con $p$ nodi \`e enorme (cresce super-esponenzialmente con $p$). Non \`e possibile enumerarli tutti. Si usa quindi una \textbf{ricerca euristica locale}: a ogni passo, si prova una piccola modifica al DAG corrente e si tiene la modifica se migliora il punteggio.
+
+\subsection{La funzione di punteggio: BIC gaussiano}
+
+Per dati continui (gaussiani), il punteggio pi\`u usato \`e il \textbf{BIC} (Bayesian Information Criterion). Per un DAG $G$ con $d$ parametri:
+
+\begin{formula}[BIC per DAG gaussiani]
+\[
+  \text{BIC}(G) = -2 \cdot \ell(\hat{\theta}_G; X) + d \cdot \log(n)
+\]
+dove:
+\begin{itemize}
+  \item $\ell(\hat{\theta}_G; X)$ \`e la log-verosimiglianza massimizzata del modello DAG
+  \item $d$ \`e il numero totale di parametri (coefficienti di regressione $+$ varianze)
+  \item $n$ \`e il numero di osservazioni
+\end{itemize}
+Si \textbf{minimizza} il BIC: il termine $-2\ell$ premia il fit ai dati, il termine $d \log n$ penalizza la complessit\`a.
+\end{formula}
+
+Grazie alla fattorizzazione del DAG, il BIC si decompone come somma di contributi locali:
+\[
+  \text{BIC}(G) = \sum_{i \in V} \text{BIC}_i\bigl(\mathrm{pa}_G(i)\bigr)
+\]
+dove $\text{BIC}_i(\mathrm{pa}_G(i))$ \`e il BIC della regressione di $X_i$ sui suoi genitori. Questo rende l'aggiornamento del punteggio \textbf{molto efficiente}: aggiungere o rimuovere un arco cambia solo il contributo locale del nodo figlio.
+
+\subsection{L'algoritmo Hill-Climbing}
+
+\begin{enumerate}
+  \item \textbf{Inizializzazione}: parti da un DAG iniziale (tipicamente vuoto, senza archi)
+
+  \item \textbf{Genera mosse candidate}: considera tutte le possibili operazioni locali:
+  \begin{itemize}
+    \item \textbf{Aggiungi} un arco $i \to j$ (se non crea cicli)
+    \item \textbf{Rimuovi} un arco $i \to j$ esistente
+    \item \textbf{Inverti} un arco $i \to j$ in $j \to i$ (se non crea cicli)
+  \end{itemize}
+
+  \item \textbf{Valuta}: calcola il cambio in BIC per ogni mossa
+
+  \item \textbf{Scegli}: applica la mossa che produce il \textbf{miglior miglioramento} (maggiore diminuzione del BIC)
+
+  \item \textbf{Ripeti} i passi 2-4 fino a quando \textbf{nessuna mossa migliora} il BIC (convergenza)
+\end{enumerate}
+
+\begin{center}
+\begin{tikzpicture}[
+  box/.style={rectangle, draw, rounded corners, minimum width=3cm, minimum height=1cm, fill=blue!8, font=\small, align=center},
+  arr/.style={-{Stealth[length=3mm]}, thick},
+  node distance=1.5cm
+]
+  \node[box] (init) {DAG iniziale\\(vuoto)};
+  \node[box, below=of init] (gen) {Genera mosse\\(+arco, --arco, $\circlearrowright$arco)};
+  \node[box, below=of gen] (eval) {Calcola $\Delta$BIC\\per ogni mossa};
+  \node[box, below=of eval] (best) {Applica la mossa\\con miglior $\Delta$BIC};
+  \node[box, right=3cm of eval] (stop) {STOP\\(nessun miglioramento)};
+
+  \draw[arr] (init) -- (gen);
+  \draw[arr] (gen) -- (eval);
+  \draw[arr] (eval) -- (best);
+  \draw[arr] (best.west) -- ++(-1.5,0) |- (gen.west);
+  \draw[arr] (eval.east) -- node[above, font=\footnotesize] {$\Delta$BIC $\geq 0$} (stop);
+\end{tikzpicture}
+\end{center}
+
+\paragraph{Limiti:} l'HC \`e un algoritmo \textbf{greedy} (avido): pu\`o restare intrappolato in \textbf{ottimi locali}, cio\`e DAG che non sono il migliore globale ma dai quali nessuna singola mossa produce miglioramento.
+
+\subsection{Tabu Search}
+
+Il \textbf{Tabu Search} \`e una variante dell'HC progettata per sfuggire agli ottimi locali. La differenza \`e che mantiene una \textbf{lista tab\`u} delle ultime $k$ mosse effettuate e \textbf{impedisce di disfarle} per un certo numero di passi. Questo costringe l'algoritmo a esplorare regioni diverse dello spazio dei DAG.
+
+\subsection{HC vs PC: differenze chiave}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lll}
+\toprule
+& \textbf{PC (constraint-based)} & \textbf{HC (score-based)} \\
+\midrule
+Strategia & Test di indipendenza & Ottimizzazione punteggio \\
+Input & Matrice di correlazione & Dati grezzi \\
+Output & \textbf{CPDAG} (archi ambigui) & \textbf{DAG completo} (tutto orientato) \\
+Ambiguit\`a & Esplicite (archi $-$) & Nascoste (sceglie 1 direzione) \\
+Parametro & $\alpha$ (soglia del test) & Score (BIC, AIC, \ldots) \\
+Ottimo locale & No (ma dipende da $\alpha$) & S\`i (greedy) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{progetto}[Nel progetto]
+Usiamo \textbf{entrambi} gli approcci perch\'e hanno punti di forza complementari:
+\begin{itemize}
+  \item \textbf{PC}: mostra le ambiguit\`a (archi non orientati nel CPDAG) --- essenziale per la domanda di ricerca
+  \item \textbf{HC/Tabu}: restituisce un DAG completo, pi\`u facile da confrontare con la ground truth (TP/FP/FN)
+\end{itemize}
+\end{progetto}
+
+\subsection{Vincoli strutturali: blacklist e whitelist}
+
+Quando si ha conoscenza a priori sulla rete, si possono imporre vincoli:
+
+\begin{itemize}
+  \item \textbf{Blacklist}: archi che l'algoritmo \textbf{non pu\`o} includere (es.~``la malattia non pu\`o causare il sesso del paziente'')
+  \item \textbf{Whitelist}: archi che l'algoritmo \textbf{deve} includere
+\end{itemize}
+
+\begin{lstlisting}
+library(bnlearn)
+
+# Hill-climbing
+hc_result <- hc(data_log, score = "bic-g")
+graphviz.plot(hc_result)
+
+# Tabu search
+tabu_result <- tabu(data_log, score = "bic-g")
+
+# Con blacklist (impedisci archi non plausibili)
+bl <- data.frame(from = c("Erk"), to = c("PKC"))
+hc_constr <- hc(data_log, score = "bic-g", blacklist = bl)
+
+# Confronto con ground truth
+bnlearn::compare(true_dag, hc_result)
+# $tp  $fp  $fn
+# Archi corretti, spuri, mancanti
+\end{lstlisting}
+
+\subsection{Metriche di confronto}
+
+Quando abbiamo una \textbf{ground truth} (come nel caso di Sachs et al.), possiamo valutare quantitativamente la qualit\`a della rete appresa:
+
+\begin{align*}
+  \text{TP (True Positive)} &= \text{archi nella ground truth correttamente trovati} \\
+  \text{FP (False Positive)} &= \text{archi trovati che \textbf{non} sono nella ground truth} \\
+  \text{FN (False Negative)} &= \text{archi della ground truth \textbf{non} trovati}
+\end{align*}
+
+Da cui si derivano:
+\begin{align*}
+  \text{Precisione} &= \frac{\text{TP}}{\text{TP} + \text{FP}} && \text{``degli archi che ho trovato, quanti sono veri?''} \\[6pt]
+  \text{Recall} &= \frac{\text{TP}}{\text{TP} + \text{FN}} && \text{``degli archi veri, quanti ne ho trovati?''}
+\end{align*}

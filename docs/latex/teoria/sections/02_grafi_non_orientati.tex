@@ -1,0 +1,244 @@
+\section{Grafi Non Orientati}
+\label{sec:ug}
+
+In questa sezione studiamo i grafi in cui gli archi \textbf{non hanno direzione}: se il nodo $i$ \`e collegato al nodo $j$, allora anche $j$ \`e collegato a $i$. Sono il tipo pi\`u semplice di grafo e introducono i concetti fondamentali (adiacenza, cammini, separazione) che poi ritroveremo anche nei DAG.
+
+\subsection{Vocabolario dei grafi}
+
+Per lavorare con i grafi, abbiamo bisogno di un vocabolario preciso. Definiamo i termini uno per uno, con esempi.
+
+\begin{definizione}[Adiacenza]
+Due nodi $i, j \in V$ sono \textbf{adiacenti} (o \textbf{vicini}) se esiste un arco tra loro: $\{i,j\} \in E$. Scriviamo $i \sim j$.
+
+I nodi non adiacenti non hanno un arco diretto tra loro.
+\end{definizione}
+
+\begin{definizione}[Cammino]
+Un \textbf{cammino} (path) tra due nodi $i$ e $j$ \`e una sequenza di nodi $i = v_0, v_1, v_2, \ldots, v_k = j$ tale che ogni coppia consecutiva \`e adiacente: $v_\ell \sim v_{\ell+1}$ per ogni $\ell = 0, \ldots, k-1$.
+
+La \textbf{lunghezza} del cammino \`e il numero di archi attraversati ($k$).
+\end{definizione}
+
+Per fare un'analogia: i nodi sono citt\`a, gli archi sono strade dirette. Un cammino \`e un itinerario che collega due citt\`a passando per strade esistenti.
+
+\begin{definizione}[Ciclo]
+Un \textbf{ciclo} \`e un cammino che inizia e finisce nello stesso nodo: $v_0 = v_k$, con tutti i nodi intermedi distinti. Un ciclo di lunghezza 3 \`e un triangolo, di lunghezza 4 \`e un quadrato, ecc.
+\end{definizione}
+
+\begin{definizione}[Clique]
+Una \textbf{clique} \`e un sottoinsieme di nodi $A \subseteq V$ tale che \emph{ogni coppia} di nodi in $A$ \`e adiacente. In altre parole, \`e un sottografo completo: tutti sono collegati a tutti.
+
+Una clique \`e \textbf{massimale} se non \`e contenuta in nessuna clique pi\`u grande.
+\end{definizione}
+
+\begin{definizione}[Boundary e Closure]
+Il \textbf{boundary} (vicinato) di un nodo $i$ \`e l'insieme dei suoi vicini:
+\[
+  \mathrm{bd}(i) = \{j \in V : j \sim i\}
+\]
+La \textbf{closure} include anche il nodo stesso:
+\[
+  \mathrm{cl}(i) = \{i\} \cup \mathrm{bd}(i)
+\]
+\end{definizione}
+
+\subsection{Esempio dettagliato}
+
+Vediamo tutti questi concetti su un grafo concreto con 6 nodi:
+
+\begin{center}
+\begin{tikzpicture}[
+  every node/.style={circle, draw, minimum size=10mm, fill=blue!10, font=\bfseries},
+  node distance=2.2cm
+]
+  \node (1) {1};
+  \node[right of=1] (2) {2};
+  \node[right of=2] (3) {3};
+  \node[below of=1] (4) {4};
+  \node[below of=2] (5) {5};
+  \node[below of=3] (6) {6};
+
+  \draw[thick] (1) -- (2);
+  \draw[thick] (2) -- (3);
+  \draw[thick] (1) -- (4);
+  \draw[thick] (2) -- (5);
+  \draw[thick] (4) -- (5);
+  \draw[thick] (5) -- (6);
+  \draw[thick] (3) -- (6);
+\end{tikzpicture}
+\end{center}
+
+Analizziamolo:
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Nodi:} $V = \{1, 2, 3, 4, 5, 6\}$
+  \item \textbf{Archi:} $E = \{\{1,2\}, \{2,3\}, \{1,4\}, \{2,5\}, \{4,5\}, \{5,6\}, \{3,6\}\}$ --- 7 archi in totale
+  \item \textbf{Adiacenze:} $1 \sim 2$, $1 \sim 4$, ma $1 \not\sim 3$ (non sono adiacenti)
+  \item \textbf{Cammini da 1 a 6:}
+    \begin{itemize}
+      \item $1 - 2 - 3 - 6$ (lunghezza 3)
+      \item $1 - 2 - 5 - 6$ (lunghezza 3)
+      \item $1 - 4 - 5 - 6$ (lunghezza 3)
+      \item $1 - 4 - 5 - 2 - 3 - 6$ (lunghezza 5)
+    \end{itemize}
+  \item \textbf{Boundary:} $\mathrm{bd}(2) = \{1, 3, 5\}$, $\mathrm{bd}(6) = \{3, 5\}$
+  \item \textbf{Cliques:} $\{1, 2\}$, $\{2, 3\}$, $\{1, 4\}$, $\{4, 5\}$, $\{2, 5\}$, $\{5, 6\}$, $\{3, 6\}$ sono tutte cliques di dimensione 2. Non ci sono cliques di dimensione 3 (nessun triangolo).
+  \item \textbf{Cicli:} $1 - 2 - 5 - 4 - 1$ \`e un ciclo di lunghezza 4. $2 - 3 - 6 - 5 - 2$ \`e un altro ciclo di lunghezza 4.
+\end{itemize}
+
+\subsection{Il concetto chiave: la separazione}
+
+La \textbf{separazione} \`e il meccanismo con cui leggiamo le indipendenze condizionali da un grafo non orientato. \`E il cuore di tutto.
+
+L'idea intuitiva \`e: se per andare dal nodo $i$ al nodo $j$ devi \emph{per forza} passare attraverso un insieme di nodi $C$, allora $C$ ``blocca'' il flusso di informazione tra $i$ e $j$. Se conosci il valore delle variabili in $C$, sapere il valore di $X_i$ non ti dice nulla in pi\`u su $X_j$.
+
+\begin{definizione}[Separazione]
+Un sottoinsieme $C \subseteq V$ \textbf{separa} due nodi $i$ e $j$ in $G$ se \textbf{ogni cammino} da $i$ a $j$ passa per almeno un nodo di $C$.
+
+Equivalentemente: se rimuoviamo i nodi di $C$ dal grafo (e tutti i loro archi), $i$ e $j$ finiscono in componenti disconnesse.
+
+Quando $C$ separa $i$ da $j$, la corrispondente affermazione probabilistica \`e:
+\[
+  X_i \indep X_j \mid X_C
+\]
+``$X_i$ e $X_j$ sono condizionalmente indipendenti dato $X_C$''.
+\end{definizione}
+
+\begin{esempio}[Separazione nel grafo sopra]
+Consideriamo il grafo a 6 nodi.
+
+\textbf{Domanda 1:} $\{2, 5\}$ separa $1$ da $6$?
+
+Elenchiamo tutti i cammini da 1 a 6:
+\begin{itemize}
+  \item $1 - \mathbf{2} - 3 - 6$: passa per 2 $\checkmark$
+  \item $1 - \mathbf{2} - \mathbf{5} - 6$: passa per 2 e 5 $\checkmark$
+  \item $1 - 4 - \mathbf{5} - 6$: passa per 5 $\checkmark$
+  \item $1 - 4 - \mathbf{5} - \mathbf{2} - 3 - 6$: passa per 5 e 2 $\checkmark$
+\end{itemize}
+\emph{Ogni} cammino passa per almeno un nodo di $\{2, 5\}$. Quindi s\`i, $\{2, 5\}$ separa 1 da 6:
+\[
+  X_1 \indep X_6 \mid \{X_2, X_5\}
+\]
+
+\textbf{Domanda 2:} $\{5\}$ da solo separa $1$ da $6$?
+
+Il cammino $1 - 2 - 3 - 6$ non passa per 5. Quindi \textbf{no}: $\{5\}$ non separa 1 da 6, e non possiamo affermare $X_1 \indep X_6 \mid X_5$.
+
+\textbf{Domanda 3:} $\{2, 3, 5\}$ separa $1$ da $6$?
+
+S\`i, banalmente: \`e un soprainsieme di $\{2, 5\}$ che gi\`a separa. Aggiungere nodi al separatore non pu\`o ``rompere'' la separazione.
+\end{esempio}
+
+\begin{progetto}[Perch\'e la separazione conta nel progetto]
+Quando l'algoritmo PC testa se l'arco tra le proteine Raf e Erk deve esistere, cerca un insieme di condizionamento $S$ (es.~$\{$Mek$\}$) tale che:
+\[
+  \text{Raf} \indep \text{Erk} \mid S
+\]
+Se trova un tale $S$, rimuove l'arco. Nella rete vera, Raf non \`e direttamente collegata a Erk (il collegamento passa per Mek), quindi il test dovrebbe trovare che $\text{Raf} \indep \text{Erk} \mid \text{Mek}$.
+\end{progetto}
+
+\subsection{Sottografo e grafo completo}
+
+\begin{definizione}[Sottografo]
+Un \textbf{sottografo} di $G = (V, E)$ indotto da un sottoinsieme $A \subseteq V$ \`e il grafo $G_A = (A, E_A)$ dove $E_A$ contiene tutti gli archi di $E$ tra nodi di $A$.
+\end{definizione}
+
+\begin{definizione}[Grafo completo]
+Un grafo \`e \textbf{completo} se ogni coppia di nodi \`e adiacente (tutti collegati a tutti). Un grafo completo con $p$ nodi ha $\binom{p}{2} = p(p-1)/2$ archi.
+\end{definizione}
+
+Per $p = 11$ (le nostre proteine), un grafo completo avrebbe $\binom{11}{2} = 55$ archi. La rete di Sachs ne ha solo 17: il grafo \`e molto sparso, il che significa che ci sono \emph{molte} indipendenze condizionali.
+
+\subsection{Decomposabilit\`a}
+
+\begin{definizione}[Grafo triangolato / decomposabile]
+Un grafo non orientato \`e \textbf{triangolato} (o \textbf{cordale}, o \textbf{decomposabile}) se ogni ciclo di lunghezza $\geq 4$ ha una \textbf{corda}: un arco che collega due nodi non consecutivi del ciclo.
+
+Equivalentemente: il grafo non contiene cicli senza corde di lunghezza 4 o superiore.
+\end{definizione}
+
+Perch\'e ci interessa? Per ragioni computazionali: se il grafo \`e decomposabile, le stime di massima verosimiglianza hanno \textbf{forma chiusa} e la distribuzione congiunta si fattorizza in modo semplice usando le cliques e i separatori.
+
+\begin{center}
+\begin{tikzpicture}[
+  every node/.style={circle, draw, minimum size=8mm, fill=blue!10, font=\small\bfseries},
+  node distance=1.8cm
+]
+  % Chain (decomposable)
+  \begin{scope}
+    \node (a) {a};
+    \node[right of=a] (b) {b};
+    \node[right of=b] (c) {c};
+    \node[right of=c] (d) {d};
+    \draw[thick] (a)--(b)--(c)--(d);
+    \node[below=6mm of $(b)!0.5!(c)$, draw=none, fill=none, font=\small\itshape] {Catena: decomposabile $\checkmark$};
+  \end{scope}
+
+  % Box (not decomposable)
+  \begin{scope}[xshift=7.5cm]
+    \node (a2) {a};
+    \node[right of=a2] (b2) {b};
+    \node[below of=b2] (c2) {c};
+    \node[below of=a2] (d2) {d};
+    \draw[thick] (a2)--(b2)--(c2)--(d2)--(a2);
+    \node[below=6mm of $(c2)!0.5!(d2)$, draw=none, fill=none, font=\small\itshape] {Box: \textbf{non} decomposabile $\times$};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+Per rendere il box decomposabile, basta aggiungere una diagonale (es.~$a$-$c$ o $b$-$d$). Questa operazione si chiama \textbf{triangolazione}.
+
+\begin{formula}[Fattorizzazione per grafi decomposabili]
+Se $G$ \`e decomposabile con cliques massimali $C_1, \ldots, C_k$ e separatori $S_2, \ldots, S_k$ (ottenuti dall'ordinamento perfetto), la distribuzione congiunta si fattorizza come:
+\[
+  p(x_V) = \frac{\prod_{j=1}^{k} p_{C_j}(x_{C_j})}{\prod_{j=2}^{k} p_{S_j}(x_{S_j})}
+\]
+dove $p_{C_j}$ e $p_{S_j}$ sono le distribuzioni marginali sulle cliques e i separatori.
+
+Per la stima MLE, basta calcolare le frequenze relative (o le medie/covarianze) sulle marginali delle cliques: \textbf{nessuna ottimizzazione iterativa}.
+\end{formula}
+
+\subsection{In R}
+
+\begin{lstlisting}
+library(gRbase)
+
+# Definire un grafo non orientato (specificando le cliques)
+# a-b e' una clique, b-c-d e' una clique, e e' isolato
+ug0 <- ug(~a*b + b*c*d + e)
+plot(ug0)
+
+# Nodi e archi
+nodes(ug0)            # [1] "a" "b" "c" "d" "e"
+edges(ug0)            # lista degli archi per nodo
+edgeList(ug0)         # lista degli archi come coppie
+
+# Cliques massimali
+maxClique(ug0)        # [[1]] "b" "c" "d"   [[2]] "b" "a"   [[3]] "e"
+
+# Vicinato
+adj(ug0, "b")         # [1] "c" "d" "a"
+closure("b", ug0)     # [1] "b" "c" "d" "a"
+
+# Completezza
+is.complete(ug0)               # FALSE (il grafo intero non e' completo)
+is.complete(ug0, c("b","c","d"))  # TRUE (la clique {b,c,d} e' completa)
+
+# Separazione
+separates("a", "d", c("b","c"), ug0)  # TRUE
+separates("a", "d", "c", ug0)         # FALSE
+
+# Decomposabilita'
+is.triangulated(ug0)     # TRUE
+
+# Triangolazione di un grafo non decomposabile
+ugbox <- ug(~a*b + b*c + c*d + d*a)
+is.triangulated(ugbox)   # FALSE
+ugbox_tri <- triangulate(ugbox)
+is.triangulated(ugbox_tri)  # TRUE (aggiunta una diagonale)
+
+# Aggiungere/rimuovere archi
+ug1 <- addEdge("a", "c", ug0)
+ug2 <- removeEdge("c", "d", ug0)
+\end{lstlisting}

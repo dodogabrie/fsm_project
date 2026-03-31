@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sachs et al. 2005 -- Guida allo Studio</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; max-width: 960px; margin: 40px auto; padding: 0 20px; color: #222; line-height: 1.7; }
+    h1 { border-bottom: 3px solid #2c3e50; padding-bottom: 10px; }
+    h2 { color: #2c3e50; margin-top: 2.5em; border-bottom: 1px solid #ccc; padding-bottom: 5px; }
+    h3 { color: #34495e; margin-top: 1.5em; }
+    h4 { color: #555; margin-top: 1.2em; }
+    code { background: #f4f4f4; padding: 2px 6px; border-radius: 3px; font-size: 0.9em; }
+    pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+    pre code { background: none; color: inherit; }
+    table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+    th, td { border: 1px solid #ddd; padding: 10px 12px; text-align: left; }
+    th { background: #2c3e50; color: white; }
+    tr:nth-child(even) { background: #f9f9f9; }
+    .box { padding: 15px 18px; margin: 18px 0; border-radius: 6px; }
+    .bio { background: #e8f5e9; border-left: 4px solid #4caf50; }
+    .stat { background: #e3f2fd; border-left: 4px solid #2196f3; }
+    .key { background: #fff3e0; border-left: 4px solid #ff9800; }
+    .critical { background: #fce4ec; border-left: 4px solid #e91e63; }
+    .corso { background: #f3e5f5; border-left: 4px solid #9c27b0; }
+    .arrow { color: #e74c3c; font-weight: bold; }
+    .protein { font-weight: bold; color: #1565c0; }
+    .fig { background: #f5f5f5; border: 1px solid #ddd; padding: 15px; margin: 15px 0; border-radius: 6px; }
+    .fig-title { font-weight: bold; color: #2c3e50; margin-bottom: 8px; }
+    ul.spaced > li { margin-bottom: 8px; }
+    .toc { background: #fafafa; border: 1px solid #ddd; padding: 20px 25px; border-radius: 6px; }
+    .toc a { text-decoration: none; color: #2c3e50; }
+    .toc a:hover { text-decoration: underline; }
+    .tag { display: inline-block; font-size: 0.75em; padding: 2px 8px; border-radius: 10px; color: white; margin-left: 5px; vertical-align: middle; }
+    .tag-bio { background: #4caf50; }
+    .tag-stat { background: #2196f3; }
+    .tag-corso { background: #9c27b0; }
+    .fig img { max-width: 100%; height: auto; display: block; margin: 10px auto; border-radius: 4px; }
+    .fig-caption { font-size: 0.9em; color: #555; margin-top: 8px; font-style: italic; }
+  </style>
+</head>
+<body>
+
+<h1>Sachs et al. (2005) -- Guida Completa allo Studio</h1>
+
+<p><strong>Paper:</strong> "Causal Protein-Signaling Networks Derived from Multiparameter Single-Cell Data"<br>
+<strong>Autori:</strong> Karen Sachs, Omar Perez, Dana Pe'er, Douglas A. Lauffenburger, Garry P. Nolan<br>
+<strong>Rivista:</strong> <em>Science</em>, Vol. 308, pp. 523-529, 22 aprile 2005<br>
+<strong>Citazioni:</strong> ~5000 -- uno dei paper fondamentali nel campo della causal discovery da dati biologici</p>
+
+<div class="toc">
+<strong>Indice</strong>
+<ol>
+  <li><a href="#problema">Il Problema Biologico</a></li>
+  <li><a href="#citometria">La Citometria a Flusso</a></li>
+  <li><a href="#proteine">Le 11 Proteine Misurate</a></li>
+  <li><a href="#rete-vera">La Rete di Segnalazione Nota</a></li>
+  <li><a href="#perturbazioni">Le Perturbazioni Sperimentali</a></li>
+  <li><a href="#bn">Le Reti Bayesiane (il metodo statistico)</a></li>
+  <li><a href="#come-funziona">Come Funziona l'Inferenza della Rete</a></li>
+  <li><a href="#risultati">Risultati Principali</a></li>
+  <li><a href="#validazione">Validazione Sperimentale</a></li>
+  <li><a href="#limiti">Limitazioni</a></li>
+  <li><a href="#corso">Connessione con il Corso FSM</a></li>
+  <li><a href="#progetto">Connessione con il Tuo Progetto</a></li>
+</ol>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="problema">1. Il Problema Biologico</h2>
+
+<div class="box bio">
+Le cellule del sistema immunitario (linfociti T) rispondono a stimoli esterni attraverso <strong>cascate di segnalazione</strong>: una proteina ne attiva un'altra, che ne attiva un'altra, fino a produrre una risposta cellulare (proliferazione, morte cellulare, produzione di citochine, ecc.).
+</div>
+
+<p>La sfida per i biologi e' ricostruire la <strong>mappa completa delle connessioni causali</strong> tra le proteine di segnalazione. Tradizionalmente, ogni singola connessione (es. "PKA attiva Raf") richiedeva anni di esperimenti mirati. Sachs et al. propongono un approccio radicalmente diverso:</p>
+
+<ul class="spaced">
+  <li><strong>Misurare tante proteine contemporaneamente</strong> in migliaia di singole cellule</li>
+  <li><strong>Usare metodi statistici</strong> (reti bayesiane) per ricostruire automaticamente la rete di connessioni</li>
+  <li><strong>Usare perturbazioni sperimentali</strong> (interventi chimici) per stabilire la direzionalita' causale</li>
+</ul>
+
+<p>L'obiettivo non e' solo scoprire "chi e' correlato con chi" (associazione), ma "chi causa chi" (causalita').</p>
+
+<!-- ============================================================ -->
+<h2 id="citometria">2. La Citometria a Flusso</h2>
+
+<div class="box bio">
+<strong>Cos'e':</strong> una tecnica che misura l'abbondanza di piu' proteine contemporaneamente all'interno di singole cellule viventi.
+</div>
+
+<h3>Come funziona</h3>
+<ol>
+  <li>Si prendono linfociti T umani primari (cellule CD4+)</li>
+  <li>Si aggiungono <strong>anticorpi fluorescenti</strong> che si legano specificamente a ciascuna proteina di interesse</li>
+  <li>Le cellule vengono fatte passare <strong>una alla volta</strong> davanti a un laser</li>
+  <li>Il laser eccita i fluorofori, e i sensori misurano l'intensita' di fluorescenza</li>
+  <li>L'intensita' e' proporzionale alla <strong>quantita' di proteina</strong> (piu' precisamente, alla quantita' di proteina fosforilata)</li>
+</ol>
+
+<div class="fig">
+<div class="fig-title">Figura 1A -- Il workflow sperimentale</div>
+<img src="../figures/fig1a_workflow.png" alt="Workflow: perturbazioni, citometria a flusso, analisi bayesiana">
+<p class="fig-caption">Le cellule vengono sottoposte a diverse perturbazioni (1), misurate con citometria a flusso multiparametrica (2-3), i dati vengono organizzati per condizione (4), analizzati con reti bayesiane (5), e il risultato e' un diagramma di influenza (6).</p>
+</div>
+
+<h3>Perche' e' cruciale per questo studio</h3>
+<ul class="spaced">
+  <li><strong>Misura a singola cellula:</strong> ogni cellula e' un'osservazione indipendente. Non si fa la media di migliaia di cellule (come con il Western blot), ma si misura ciascuna separatamente. Questo fornisce un campione statisticamente grande (migliaia di data points per condizione).</li>
+  <li><strong>Misura simultanea:</strong> tutte le 11 proteine vengono misurate nella stessa cellula nello stesso momento. Questo permette di osservare le correlazioni tra proteine a livello individuale.</li>
+  <li><strong>Compatibilita' con interventi:</strong> si possono aggiungere reagenti chimici (attivatori o inibitori) alle cellule prima della misura, creando condizioni sperimentali diverse.</li>
+</ul>
+
+<div class="box key">
+<strong>Concetto chiave:</strong> ogni riga del dataset corrisponde a una cellula. Ogni colonna corrisponde all'abbondanza di una proteina in quella cellula. Se due proteine sono collegate da una via di segnalazione, le loro abbondanze tenderanno a essere correlate tra le cellule.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="proteine">3. Le 11 Proteine Misurate</h2>
+
+<p>Tutte le misure riguardano la forma <strong>fosforilata</strong> delle proteine (la forma attiva nella segnalazione). La fosforilazione e' il meccanismo con cui le proteine si "accendono" e "spengono" nella cascata.</p>
+
+<table>
+  <tr><th>Proteina</th><th>Nome completo</th><th>Sito di fosforilazione</th><th>Ruolo nella segnalazione</th><th>Nome nel dataset</th></tr>
+  <tr><td class="protein">Raf</td><td>Raf kinase</td><td>S259</td><td>Cascata MAPK: Raf <span class="arrow">&rarr;</span> Mek <span class="arrow">&rarr;</span> Erk</td><td><code>praf</code></td></tr>
+  <tr><td class="protein">Mek1/2</td><td>MAP kinase kinase</td><td>S217/S221</td><td>Intermedio nella cascata MAPK</td><td><code>pmek</code></td></tr>
+  <tr><td class="protein">Erk1/2</td><td>Extracellular signal-regulated kinase</td><td>T202/Y204</td><td>Effettore finale della cascata MAPK</td><td><code>p44.42</code></td></tr>
+  <tr><td class="protein">p38</td><td>p38 MAP kinase</td><td>T180/Y182</td><td>Risposta a stress cellulare</td><td><code>P38</code></td></tr>
+  <tr><td class="protein">Jnk</td><td>c-Jun N-terminal kinase</td><td>T183/Y185</td><td>Risposta a stress e apoptosi</td><td><code>pjnk</code></td></tr>
+  <tr><td class="protein">Akt</td><td>Protein kinase B</td><td>S473</td><td>Sopravvivenza cellulare</td><td><code>pakts473</code></td></tr>
+  <tr><td class="protein">PKA</td><td>Protein kinase A (substrati)</td><td>Motivo fosfo-Ser/Thr</td><td>Hub centrale: regola molte vie</td><td><code>PKA</code></td></tr>
+  <tr><td class="protein">PKC</td><td>Protein kinase C</td><td>C-terminale</td><td>Hub centrale: attivato da PMA</td><td><code>PKC</code></td></tr>
+  <tr><td class="protein">PLC-&gamma;</td><td>Phospholipase C gamma</td><td>Y783</td><td>Idrolisi dei fosfolipidi</td><td><code>plcg</code></td></tr>
+  <tr><td class="protein">PIP<sub>2</sub></td><td>Phosphatidylinositol 4,5-bisphosphate</td><td>(fosfolipide)</td><td>Substrato di PLC-&gamma;</td><td><code>pip2</code></td></tr>
+  <tr><td class="protein">PIP<sub>3</sub></td><td>Phosphatidylinositol 3,4,5-trisphosphate</td><td>(fosfolipide)</td><td>Prodotto di PI3K, attiva Akt</td><td><code>pip3</code></td></tr>
+</table>
+
+<div class="box key">
+<strong>Nota:</strong> PIP<sub>2</sub> e PIP<sub>3</sub> non sono proteine ma <strong>fosfolipidi</strong> di membrana. Sono inclusi perche' fanno parte della stessa via di segnalazione (PLC-&gamma; idrolizza PIP<sub>2</sub>; PI3K converte PIP<sub>2</sub> in PIP<sub>3</sub>).
+</div>
+
+<h3>I due "hub" della rete</h3>
+<p>Le proteine <span class="protein">PKA</span> e <span class="protein">PKC</span> sono i nodi piu' connessi della rete. Entrambi regolano direttamente o indirettamente quasi tutte le altre proteine misurate:</p>
+<ul>
+  <li><span class="protein">PKA</span> ha 6 archi in uscita nella ground truth: verso Raf, Mek, Erk, Akt, p38, Jnk</li>
+  <li><span class="protein">PKC</span> ha 5 archi in uscita: verso Raf, Mek, p38, Jnk, PKA</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="rete-vera">4. La Rete di Segnalazione Nota (Ground Truth)</h2>
+
+<p>Prima dell'analisi statistica, i biologi avevano gia' una mappa parziale delle connessioni tra queste proteine, costruita in decenni di esperimenti individuali. Sachs et al. la usano come <strong>benchmark</strong> per valutare la qualita' della rete inferita statisticamente.</p>
+
+<div class="fig">
+<div class="fig-title">Figura 2 del paper -- La rete di consenso e i punti di intervento</div>
+<img src="../figures/fig2_signaling_network.png" alt="Rete di segnalazione con punti di intervento">
+<p class="fig-caption">I nodi arancioni sono le proteine misurate. I nodi grigi sono molecole non misurate. I numeri verdi indicano i punti di intervento (attivatori 1-5, inibitori 6-10). Le frecce nere mostrano le connessioni note. Nota come PKA e PKC sono gli hub centrali della rete.</p>
+<p>La rete nota include le principali vie di segnalazione nei linfociti T:</p>
+<ul class="spaced">
+  <li><strong>Cascata MAPK classica:</strong> Raf <span class="arrow">&rarr;</span> Mek <span class="arrow">&rarr;</span> Erk (fosforilazione diretta a catena)</li>
+  <li><strong>Via PKA:</strong> PKA <span class="arrow">&rarr;</span> Raf, PKA <span class="arrow">&rarr;</span> Mek, PKA <span class="arrow">&rarr;</span> Erk, PKA <span class="arrow">&rarr;</span> Akt, PKA <span class="arrow">&rarr;</span> p38, PKA <span class="arrow">&rarr;</span> Jnk</li>
+  <li><strong>Via PKC:</strong> PKC <span class="arrow">&rarr;</span> Raf, PKC <span class="arrow">&rarr;</span> Mek (indiretta, via Raf), PKC <span class="arrow">&rarr;</span> p38, PKC <span class="arrow">&rarr;</span> Jnk, PKC <span class="arrow">&rarr;</span> PKA</li>
+  <li><strong>Via dei fosfolipidi:</strong> PLC-&gamma; <span class="arrow">&rarr;</span> PIP<sub>2</sub> (idrolisi), PLC-&gamma; <span class="arrow">&rarr;</span> PIP<sub>3</sub>, PIP<sub>3</sub> <span class="arrow">&rarr;</span> PIP<sub>2</sub></li>
+  <li><strong>Erk-Akt:</strong> Erk <span class="arrow">&rarr;</span> Akt</li>
+</ul>
+<p>In totale: <strong>17 archi attesi</strong> tra le 11 proteine misurate.</p>
+</div>
+
+<h3>I 17 archi nel dettaglio</h3>
+<table>
+  <tr><th>#</th><th>Da</th><th>A</th><th>Tipo</th><th>Categoria</th></tr>
+  <tr><td>1</td><td>PKC</td><td>Raf</td><td>Indiretto (via Ras)</td><td>Expected</td></tr>
+  <tr><td>2</td><td>PKC</td><td>Mek</td><td>Indiretto (via Raf<sub>S497/S499</sub>)</td><td>Expected</td></tr>
+  <tr><td>3</td><td>PKC</td><td>Jnk</td><td>Indiretto (via MKKs)</td><td>Expected</td></tr>
+  <tr><td>4</td><td>PKC</td><td>p38</td><td>Indiretto (via MKKs)</td><td>Expected</td></tr>
+  <tr><td>5</td><td>PKC</td><td>PKA</td><td>Indiretto (via cAMP)</td><td>Reported</td></tr>
+  <tr><td>6</td><td>PKA</td><td>Raf</td><td>Diretto (fosforilazione S259)</td><td>Expected</td></tr>
+  <tr><td>7</td><td>PKA</td><td>Mek</td><td>Indiretto (via Raf<sub>S621</sub>)</td><td>Expected</td></tr>
+  <tr><td>8</td><td>PKA</td><td>Erk</td><td>Indiretto (via HePTP)</td><td>Expected</td></tr>
+  <tr><td>9</td><td>PKA</td><td>Jnk</td><td>Indiretto (via MKKs)</td><td>Expected</td></tr>
+  <tr><td>10</td><td>PKA</td><td>p38</td><td>Indiretto (via MKKs)</td><td>Expected</td></tr>
+  <tr><td>11</td><td>PKA</td><td>Akt</td><td>Indiretto (via CaMKK)</td><td>Expected</td></tr>
+  <tr><td>12</td><td>Raf</td><td>Mek</td><td>Diretto (fosforilazione)</td><td>Expected</td></tr>
+  <tr><td>13</td><td>Mek</td><td>Erk</td><td>Diretto (fosforilazione)</td><td>Expected</td></tr>
+  <tr><td>14</td><td>Erk</td><td>Akt</td><td>Diretto o indiretto</td><td>Reported</td></tr>
+  <tr><td>15</td><td>PLC-&gamma;</td><td>PIP<sub>2</sub></td><td>Diretto (idrolisi)</td><td>Expected</td></tr>
+  <tr><td>16</td><td>PLC-&gamma;</td><td>PIP<sub>3</sub></td><td>Diretto (reclutamento a fosforilazione)</td><td>Expected</td></tr>
+  <tr><td>17</td><td>PIP<sub>3</sub></td><td>PIP<sub>2</sub></td><td>Precursore-prodotto</td><td>Expected</td></tr>
+</table>
+
+<div class="box key">
+<strong>Attenzione alla categoria:</strong>
+<ul>
+  <li><strong>Expected (E):</strong> ben documentato nella letteratura precedente</li>
+  <li><strong>Reported (R):</strong> riportato in almeno un articolo ma non consolidato</li>
+  <li><strong>Diretto:</strong> la proteina A fosforila direttamente la proteina B (enzima-substrato)</li>
+  <li><strong>Indiretto:</strong> tra A e B ci sono molecole intermedie <em>non misurate</em>. L'arco appare perche' la rete bayesiana cattura l'influenza anche quando il mediatore non e' nel dataset</li>
+</ul>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="perturbazioni">5. Le Perturbazioni Sperimentali</h2>
+
+<p>L'aspetto piu' innovativo del paper: non ci si limita a osservare le cellule, ma si <strong>interviene</strong> su di esse con reagenti chimici specifici. Questo e' fondamentale per stabilire la causalita'.</p>
+
+<h3>9 condizioni sperimentali usate nel paper completo</h3>
+<table>
+  <tr><th>Reagente</th><th>Effetto</th><th>Tipo</th></tr>
+  <tr><td>Anti-CD3/CD28</td><td>Attivazione generale dei linfociti T (via recettore TCR)</td><td>Attivatore generale</td></tr>
+  <tr><td>ICAM-2</td><td>Induce segnalazione LFA-1</td><td>Attivatore generale</td></tr>
+  <tr><td>&beta;2cAMP</td><td>Analogo del cAMP: attiva PKA direttamente</td><td>Attivatore specifico (PKA)</td></tr>
+  <tr><td>PMA</td><td>Attiva PKC e avvia aspetti dell'attivazione T</td><td>Attivatore specifico (PKC)</td></tr>
+  <tr><td>AKT inhibitor</td><td>Blocca AKT (lega il dominio pleckstrin)</td><td>Inibitore specifico (Akt)</td></tr>
+  <tr><td>U0126</td><td>Inibisce MEK1/2: blocca la cascata Erk</td><td>Inibitore specifico (Mek)</td></tr>
+  <tr><td>G06976</td><td>Inibisce PKC (IC<sub>50</sub> &lt; 8 nM)</td><td>Inibitore specifico (PKC)</td></tr>
+  <tr><td>Psitectorigenin</td><td>Inibisce PIP2: blocca fosfoinositide idrolisi</td><td>Inibitore specifico (PIP2)</td></tr>
+  <tr><td>LY294002</td><td>Inibisce PI3K: blocca PIP<sub>3</sub> e attivazione di Akt</td><td>Inibitore specifico (PI3K/PIP3)</td></tr>
+</table>
+
+<div class="box critical">
+<strong>Nel tuo progetto</strong> usi solo 2 condizioni delle 9:
+<ul>
+  <li><code>treat=0</code> -- osservazionale (anti-CD3/CD28, attivazione generale)</li>
+  <li><code>treat=1</code> -- interventionale (anti-CD3/CD28 + <strong>PMA</strong>, che attiva PKC)</li>
+</ul>
+Il paper originale usa tutte e 9 le condizioni per massimizzare la capacita' di orientare gli archi. Tu lavori con un sottoinsieme.
+</div>
+
+<h3>Perche' le perturbazioni sono essenziali</h3>
+
+<div class="box stat">
+<strong>Il problema fondamentale dei dati osservazionali:</strong>
+<p>Se osservo che le proteine X e Y sono correlate, ci sono tre possibilita':</p>
+<ol>
+  <li>X causa Y (X <span class="arrow">&rarr;</span> Y)</li>
+  <li>Y causa X (Y <span class="arrow">&rarr;</span> X)</li>
+  <li>Una terza variabile Z causa entrambe (Z <span class="arrow">&rarr;</span> X e Z <span class="arrow">&rarr;</span> Y)</li>
+</ol>
+<p>Con i soli dati osservazionali non posso distinguere tra queste tre ipotesi: i dati sono compatibili con tutte e tre. Questo e' il concetto di <strong>classe di equivalenza di Markov</strong>.</p>
+</div>
+
+<div class="fig">
+<div class="fig-title">Figura 1B/C -- Perche' servono gli interventi</div>
+<img src="../figures/fig1bc_dag_scatter.png" alt="DAG esempio e scatterplot osservazionali vs interventionali">
+<p class="fig-caption"><strong>B:</strong> (a) Rete vera: X influenza Y, che influenza Z e W. (b) Senza misurare Y, si vede solo la correlazione X-Z. <strong>C:</strong> (a) Dati osservazionali: X e Y sono correlati ma non si sa chi causa chi. (b) Dati interventionali: inibendo X, Y cambia (punti gialli); inibendo Y, X non cambia (punti rossi). Conclusione: X causa Y. (c-d) Anche le correlazioni indirette sono distinguibili.</p>
+</div>
+
+<div class="box stat">
+<strong>La soluzione: dati interventionali</strong>
+<p>Se <strong>inibisco X</strong> e osservo che Y cambia, ma quando <strong>inibisco Y</strong>, X <em>non</em> cambia, allora posso concludere X <span class="arrow">&rarr;</span> Y (Fig. 1C del paper).</p>
+<p>Esempio concreto: se attivo PKC (con PMA) e vedo che Raf cambia, ma quando attivo Raf non vedo cambiamenti in PKC, allora PKC <span class="arrow">&rarr;</span> Raf.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="bn">6. Le Reti Bayesiane (il metodo statistico)</h2>
+
+<div class="box stat">
+<strong>Definizione:</strong> una rete bayesiana e' un <strong>grafo aciclico diretto (DAG)</strong> dove:
+<ul>
+  <li>Ogni <strong>nodo</strong> rappresenta una variabile aleatoria (nel nostro caso, una proteina)</li>
+  <li>Ogni <strong>arco diretto</strong> (freccia) rappresenta una dipendenza probabilistica (influenza causale)</li>
+  <li>L'<strong>assenza di un arco</strong> tra due nodi implica indipendenza condizionale</li>
+  <li>Il grafo deve essere <strong>aciclico</strong>: non ci sono cicli (feedback loops)</li>
+</ul>
+</div>
+
+<h3>Proprieta' formali</h3>
+
+<h4>Fattorizzazione</h4>
+<p>La distribuzione congiunta delle 11 proteine si fattorizza come:</p>
+<pre><code>P(X_1, X_2, ..., X_11) = &prod; P(X_i | Parents(X_i))</code></pre>
+<p>Ogni proteina dipende solo dai suoi <strong>genitori</strong> nel grafo, non da tutti gli altri nodi. Questo rende il modello <strong>parsimonioso</strong>.</p>
+
+<h4>Indipendenza condizionale e d-separazione</h4>
+<p>Due nodi sono <strong>condizionalmente indipendenti</strong> dato un terzo se sono <strong>d-separati</strong> nel grafo. Questo e' il criterio che l'algoritmo PC usa per decidere se un arco deve esistere o meno.</p>
+
+<h4>Classi di equivalenza di Markov</h4>
+<p>Piu' DAG diversi possono codificare le <strong>stesse indipendenze condizionali</strong>. Questi DAG formano una classe di equivalenza, rappresentata da un <strong>CPDAG</strong> (Completed Partially Directed Acyclic Graph): alcuni archi sono orientati, altri restano come linee non orientate (ambigui).</p>
+
+<div class="box corso">
+<strong>Connessione con il corso (slide 4-GMR.pdf):</strong> le classi di equivalenza di Markov sono trattate nelle sezioni sui DAG (Cap. 6) e sull'algoritmo PC (Cap. 9.2). La d-separazione e' definita nel Cap. 6.2-6.3.
+</div>
+
+<h4>Perche' le reti bayesiane e non una semplice matrice di correlazione?</h4>
+<ul class="spaced">
+  <li><strong>Correlazione ≠ causalita':</strong> la correlazione non distingue causa da effetto ne' da confondente</li>
+  <li><strong>Relazioni indirette:</strong> se A <span class="arrow">&rarr;</span> B <span class="arrow">&rarr;</span> C, A e C sono correlate, ma condizionando su B la correlazione sparisce. Le reti bayesiane catturano questo</li>
+  <li><strong>Dismissing arcs:</strong> se A <span class="arrow">&rarr;</span> B e A <span class="arrow">&rarr;</span> C, l'arco B-C e' ridondante e la rete non lo include (parsimonia)</li>
+  <li><strong>Direzione:</strong> i DAG hanno archi orientati, non simmetrici</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="come-funziona">7. Come Funziona l'Inferenza della Rete</h2>
+
+<p>Sachs et al. usano un approccio <strong>score-based</strong> per l'inferenza. Ecco i passaggi:</p>
+
+<h3>7.1 Discretizzazione dei dati</h3>
+<p>I dati continui di fluorescenza vengono discretizzati in 3 livelli (basso, medio, alto) per ogni proteina. Questo permette di usare la <strong>distribuzione multinomiale</strong> nel modello bayesiano.</p>
+
+<div class="box key">
+<strong>Nota per il tuo progetto:</strong> tu invece usi dati <strong>continui log-trasformati</strong> e assumi gaussianita'. E' un approccio diverso ma complementare. I metodi gaussiani usano correlazioni parziali; la discretizzazione usata da Sachs permette relazioni non lineari.
+</div>
+
+<h3>7.2 Funzione di punteggio bayesiana</h3>
+<p>Per ogni possibile DAG G, si calcola un punteggio:</p>
+<pre><code>Score(G) = P(D | G) = &prod; P(D_i | Parents_G(i), G)</code></pre>
+<p>Dove D sono i dati. Il punteggio bilancia:</p>
+<ul>
+  <li><strong>Fit ai dati:</strong> un modello piu' complesso spiega meglio i dati</li>
+  <li><strong>Parsimonia:</strong> un modello piu' semplice e' preferito (come il BIC)</li>
+</ul>
+
+<div class="box corso">
+<strong>Connessione con il corso:</strong> il concetto di penalizzazione del modello e' lo stesso trattato in <code>3-SelezioneModelloR.pdf</code> (AIC, BIC). Il punteggio BIC usato da <code>bnlearn::hc()</code> nel tuo progetto e' la versione frequentista dello stesso principio.
+</div>
+
+<h3>7.3 Algoritmo di ricerca</h3>
+<p>Lo spazio di tutti i possibili DAG con 11 nodi e' enorme. Si usa un algoritmo di <strong>ricerca euristica</strong>:</p>
+<ol>
+  <li>Si parte da un DAG (vuoto o casuale)</li>
+  <li>Si provano tutte le modifiche locali: aggiungere un arco, rimuoverne uno, invertirne uno</li>
+  <li>Si sceglie la modifica che migliora di piu' il punteggio</li>
+  <li>Si ripete fino a convergenza</li>
+</ol>
+<p>Sachs et al. ripetono questo processo <strong>500 volte</strong> con diversi punti di partenza (bootstrap averaging) e mantengono solo gli archi che compaiono in almeno l'85% delle reti.</p>
+
+<h3>7.4 Integrazione dei dati interventionali</h3>
+<p>I dati delle 9 condizioni sperimentali vengono integrati nel modello. Per ogni condizione interventionale, il modello "sa" quale proteina e' stata perturbata e aggiusta le probabilita' condizionali di conseguenza. Questo risolve ambiguita' di direzionalita'.</p>
+
+<!-- ============================================================ -->
+<h2 id="risultati">8. Risultati Principali</h2>
+
+<div class="fig">
+<div class="fig-title">Figura 3A/B del paper -- La rete inferita e le feature dell'approccio</div>
+<img src="../figures/fig3_inferred_network.png" alt="Rete inferita e feature">
+<p class="fig-caption"><strong>A:</strong> La rete inferita. Archi blu = attesi dalla letteratura (15/17). Archi neri tratteggiati = riportati (1/17). Arco invertito = 1. Archi mancanti = 3. <strong>B:</strong> Tipi di archi: (a) fosforilazione diretta, (b) segnalazione indiretta via molecole non misurate, (c) dismissing arcs (correlazione spiegata da percorsi alternativi), (d) site-specificity.</p>
+<p>La rete bayesiana inferita dai dati contiene <strong>17 archi ad alta confidenza</strong> (presenti in &ge;85% dei 500 modelli). Confrontandola con la letteratura:</p>
+
+<table>
+  <tr><th>Categoria</th><th>Numero</th><th>Significato</th></tr>
+  <tr><td><strong>Expected</strong></td><td>15 su 17</td><td>Archi noti dalla letteratura, correttamente recuperati</td></tr>
+  <tr><td><strong>Reported</strong></td><td>1 su 17</td><td>Archi riportati ma non consolidati, trovati dal modello</td></tr>
+  <tr><td><strong>Reversed</strong></td><td>1 su 17</td><td>Arco PLC-&gamma; <span class="arrow">&rarr;</span> PIP<sub>3</sub> con direzione invertita rispetto al consenso</td></tr>
+  <tr><td><strong>Missed</strong></td><td>3</td><td>Archi noti non trovati (PIP<sub>2</sub> &rarr; PKC, PLC-&gamma; &rarr; PKC, PIP<sub>3</sub> &rarr; Akt)</td></tr>
+</table>
+</div>
+
+<h3>Archi diretti vs indiretti</h3>
+
+<div class="fig">
+<div class="fig-title">Figura 3B del paper -- Tipi di archi</div>
+<ul class="spaced">
+  <li><strong>(a) Fosforilazione diretta:</strong> Mek <span class="arrow">&rarr;</span> Erk. Mek fosforila direttamente Erk. L'arco rappresenta un evento biochimico diretto.</li>
+  <li><strong>(b) Segnalazione indiretta:</strong> PKC <span class="arrow">&rarr;</span> Jnk. Tra PKC e Jnk ci sono molecole intermedie (MAPKKKs) che non sono misurate nel dataset. L'arco appare perche' la correlazione residua non e' spiegata da nessun altro percorso nel modello.</li>
+  <li><strong>(c) Dismissing arcs:</strong> Raf e Erk. Non c'e' arco diretto tra Raf e Erk nonostante siano correlati, perche' la relazione e' gia' spiegata dal percorso Raf <span class="arrow">&rarr;</span> Mek <span class="arrow">&rarr;</span> Erk. La rete bayesiana "spiega via" la correlazione.</li>
+  <li><strong>(d) Site-specificity:</strong> PKC <span class="arrow">&rarr;</span> Raf. PKC fosforila Raf a due siti diversi (S497/S499 e S259), ma lo studio misura solo S259. Questo causa un arco indiretto che passa per una forma intermedia non misurata.</li>
+</ul>
+</div>
+
+<h3>Perche' 3 archi mancano?</h3>
+<ul class="spaced">
+  <li><strong>PIP<sub>2</sub> <span class="arrow">&rarr;</span> PKC:</strong> le reti bayesiane sono <em>acicliche</em>, ma nella biologia reale esistono feedback loops. PKC e PIP<sub>2</sub> si influenzano reciprocamente, il che non puo' essere rappresentato in un DAG.</li>
+  <li><strong>PLC-&gamma; <span class="arrow">&rarr;</span> PKC:</strong> stesso problema (ciclo).</li>
+  <li><strong>PIP<sub>3</sub> <span class="arrow">&rarr;</span> Akt:</strong> l'effetto e' mascherato dalla via indiretta Erk <span class="arrow">&rarr;</span> Akt che domina nel modello.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="validazione">9. Validazione Sperimentale</h2>
+
+<div class="fig">
+<div class="fig-title">Figura 4 del paper -- Validazione sperimentale con siRNA</div>
+<img src="../figures/fig4_validation_sirna.png" alt="Validazione con siRNA: Erk influenza Akt ma non PKA">
+<p class="fig-caption"><strong>A:</strong> Il modello predice che Erk influenza Akt ma non PKA. <strong>B:</strong> Cellule trasfettate con siRNA anti-Erk1 (verde = EGFP positivo). <strong>C:</strong> Risultato: Akt fosforilato diminuisce significativamente (p=0.000094) nelle cellule stimolate, mentre PKA non cambia (p=0.28). La predizione del modello e' confermata.</p>
+<p>Per confermare le predizioni del modello, gli autori usano <strong>siRNA</strong> (small interfering RNA) per silenziare specifiche proteine e verificare le conseguenze:</p>
+<ul class="spaced">
+  <li><strong>Predizione del modello:</strong> Erk influenza Akt, ma non PKA (Fig. 4A)</li>
+  <li><strong>Esperimento:</strong> si inibiscono Erk1 e Erk2 con siRNA nelle cellule T stimolate con anti-CD3/CD28</li>
+  <li><strong>Risultato:</strong> Akt fosforilato diminuisce significativamente (p = 0.000094), mentre PKA non cambia (p = 0.28)</li>
+  <li><strong>Conclusione:</strong> la predizione del modello e' confermata sperimentalmente</li>
+</ul>
+</div>
+
+<div class="box key">
+<strong>Questo e' il gold standard:</strong> il modello statistico genera predizioni, e poi si va in laboratorio a verificarle. La capacita' di fare predizioni verificabili e' cio' che distingue un modello causale da una semplice analisi correlazionale.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="limiti">10. Limitazioni</h2>
+
+<ol class="spaced">
+  <li><strong>Aciclicita':</strong> le reti bayesiane non possono rappresentare feedback loops. Nella biologia reale, molte vie di segnalazione sono circolari (es. PIP<sub>2</sub> &#8596; PKC). Tre archi mancanti sono dovuti a questo.</li>
+  <li><strong>Variabili non misurate:</strong> si misurano solo 11 delle centinaia di proteine di segnalazione. Archi "indiretti" possono apparire dove le molecole intermedie non sono nel dataset.</li>
+  <li><strong>Discretizzazione:</strong> convertire dati continui in 3 livelli perde informazione. Approcci diversi (Gaussian continuous) possono dare risultati diversi.</li>
+  <li><strong>Dati statici:</strong> le misure sono istantanee (snapshot), non dinamiche. Non si cattura l'ordine temporale degli eventi.</li>
+  <li><strong>Dimensione del campione:</strong> ~800-900 cellule per condizione sono sufficienti per 11 nodi, ma l'affidabilita' decresce rapidamente se si aggiungono nodi.</li>
+  <li><strong>Anticorpi limitati:</strong> circa 80 anticorpi sono compatibili con la citometria a flusso (anno 2005). Questo limita le proteine misurabili.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="corso">11. Connessione con il Corso FSM</h2>
+
+<div class="box corso">
+<p>Questo paper mette in pratica quasi tutti i concetti del secondo blocco del corso (modelli grafici). Ecco la mappa:</p>
+</div>
+
+<table>
+  <tr><th>Concetto del paper</th><th>Dove nel corso</th><th>Dettaglio</th></tr>
+  <tr>
+    <td>Rete bayesiana = DAG</td>
+    <td><code>4-GMR.pdf</code>, Cap. 6</td>
+    <td>Definizione formale di DAG, fattorizzazione, d-separazione</td>
+  </tr>
+  <tr>
+    <td>Indipendenza condizionale</td>
+    <td><code>4-GMR.pdf</code>, Cap. 1-2</td>
+    <td>Proprieta' di Markov (GMP, LMP, PMP), criterio di separazione</td>
+  </tr>
+  <tr>
+    <td>Algoritmo PC</td>
+    <td><code>4-GMR.pdf</code>, Cap. 9.2</td>
+    <td>Due fasi: skeleton + orientamento. Usato nel tuo progetto con <code>pcalg::pc()</code></td>
+  </tr>
+  <tr>
+    <td>Hill-climbing (score-based)</td>
+    <td><code>4-GMR.pdf</code>, Cap. 8</td>
+    <td>Ricerca euristica su spazio dei DAG. Usato con <code>bnlearn::hc()</code></td>
+  </tr>
+  <tr>
+    <td>BIC come criterio di selezione</td>
+    <td><code>3-SelezioneModelloR.pdf</code>, Sez. 1.2</td>
+    <td>Log-verosimiglianza penalizzata: bilancia fit e parsimonia</td>
+  </tr>
+  <tr>
+    <td>Test di indipendenza (Gaussiano)</td>
+    <td><code>Slides08</code> + <code>4-GMR.pdf</code></td>
+    <td>Test di ipotesi per correlazione parziale = 0. L'algoritmo PC e' basato su questo</td>
+  </tr>
+  <tr>
+    <td>Modello Gaussiano grafico (GGM)</td>
+    <td><code>4-GMR.pdf</code>, Cap. 5</td>
+    <td>Matrice di concentrazione, correlazioni parziali. Caso non diretto, complementare ai DAG</td>
+  </tr>
+  <tr>
+    <td>MLE nella stima dei parametri</td>
+    <td><code>slides04-05</code>, <code>1-RegMultiplaR.pdf</code></td>
+    <td>I parametri del DAG gaussiano sono stimati via MLE (= OLS per ogni nodo condizionato sui genitori)</td>
+  </tr>
+  <tr>
+    <td>Selezione del modello</td>
+    <td><code>3-SelezioneModelloR.pdf</code></td>
+    <td>Forward/backward/misto, AIC/BIC. Analogo alla ricerca nello spazio dei grafi</td>
+  </tr>
+  <tr>
+    <td>Correlazione parziale</td>
+    <td><code>1-RegMultiplaR.pdf</code></td>
+    <td>Coefficiente di regressione parziale: effetto di X<sub>j</sub> su Y tenendo fissi gli altri. Assenza di arco = correlazione parziale nulla</td>
+  </tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="progetto">12. Connessione con il Tuo Progetto</h2>
+
+<div class="box critical">
+<strong>Differenze chiave tra il paper e il tuo progetto:</strong>
+</div>
+
+<table>
+  <tr><th>Aspetto</th><th>Sachs et al. (paper)</th><th>Tuo progetto</th></tr>
+  <tr>
+    <td>Condizioni</td>
+    <td>9 perturbazioni</td>
+    <td>2 condizioni (obs + PKC attivato)</td>
+  </tr>
+  <tr>
+    <td>Dati</td>
+    <td>Discretizzati in 3 livelli</td>
+    <td>Continui, log-trasformati (Gaussiani)</td>
+  </tr>
+  <tr>
+    <td>Metodo score-based</td>
+    <td>Bayesian scoring con bootstrap (500 reti)</td>
+    <td>Hill-climbing e Tabu search con BIC-g</td>
+  </tr>
+  <tr>
+    <td>Metodo constraint-based</td>
+    <td>Non usato nel paper</td>
+    <td>Algoritmo PC (aggiunta tua)</td>
+  </tr>
+  <tr>
+    <td>Integrazione interventi</td>
+    <td>Tutte le condizioni integrate in un unico modello</td>
+    <td>Modelli separati per obs e int, poi confronto</td>
+  </tr>
+  <tr>
+    <td>Focus</td>
+    <td>Ricostruire la rete completa</td>
+    <td>Analizzare come l'intervento risolve le ambiguita'</td>
+  </tr>
+</table>
+
+<div class="box key">
+<strong>Il tuo valore aggiunto rispetto al paper:</strong>
+<ul class="spaced">
+  <li>Il paper non usa l'algoritmo PC (constraint-based). Tu lo usi e puoi mostrare i <strong>CPDAG con archi non orientati</strong>, rendendo visibili le ambiguita'.</li>
+  <li>Il paper integra tutti i dati in un unico modello. Tu confronti modelli separati (obs vs int), il che permette di vedere <strong>esattamente cosa cambia</strong> quando si introduce l'intervento.</li>
+  <li>Il paper non discute esplicitamente le classi di equivalenza di Markov. Tu le metti al centro della ricerca.</li>
+</ul>
+</div>
+
+<h3>Cosa aspettarsi dai risultati</h3>
+<ul class="spaced">
+  <li>Con soli dati osservazionali, l'algoritmo PC trovera' uno <strong>scheletro parziale</strong> della rete con molti archi non orientati</li>
+  <li>Con i dati interventionali (PKC attivato), gli archi che coinvolgono PKC e i suoi target a valle dovrebbero essere piu' facili da orientare</li>
+  <li>Il hill-climbing dara' sempre un DAG completamente orientato, ma la direzione potrebbe non essere corretta</li>
+  <li>Il recall sara' basso (~30-50%) perche' con sole 2 condizioni non si ha abbastanza informazione per recuperare tutti i 17 archi. Nel paper, con 9 condizioni, ottengono 15/17.</li>
+  <li>Archi indiretti (es. PKC <span class="arrow">&rarr;</span> Jnk via MKKs) sono piu' difficili da recuperare perche' le molecole intermedie non sono misurate</li>
+</ul>
+
+<hr>
+
+<p style="text-align: center; color: #888; margin-top: 40px;">
+Guida preparata per il progetto FSM 2025-26.<br>
+Basata su: Sachs, K., Perez, O., Pe'er, D., Lauffenburger, D.A., Nolan, G.P. (2005).<br>
+<em>Causal Protein-Signaling Networks Derived from Multiparameter Single-Cell Data.</em><br>
+Science, 308(5721), 523-529.
+</p>
+
+</body>
+</html>

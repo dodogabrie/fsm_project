@@ -1,0 +1,150 @@
+\section{Propriet\`a di Markov e Indipendenza Condizionale}
+\label{sec:markov}
+
+Abbiamo detto che un modello grafico traduce la struttura del grafo in affermazioni di indipendenza condizionale. Ma come, esattamente? Le \textbf{propriet\`a di Markov} sono le regole precise per questa traduzione.
+
+\subsection{Ricordo: cos'\`e l'indipendenza condizionale}
+
+Prima di tutto, ricordiamo il concetto di indipendenza condizionale, che \`e il mattone fondamentale di tutto ci\`o che segue.
+
+\begin{definizione}[Indipendenza condizionale]
+Due variabili aleatorie $X$ e $Y$ sono \textbf{condizionalmente indipendenti} dato $Z$, scritto
+\[
+  X \indep Y \mid Z
+\]
+se e solo se:
+\[
+  P(X, Y \mid Z) = P(X \mid Z) \cdot P(Y \mid Z)
+\]
+Equivalentemente: $P(X \mid Y, Z) = P(X \mid Z)$. Conoscere $Y$, \emph{una volta che gi\`a conosciamo} $Z$, non ci d\`a informazione aggiuntiva su $X$.
+\end{definizione}
+
+\textbf{Attenzione:} l'indipendenza condizionale $X \indep Y \mid Z$ \`e \emph{diversa} dall'indipendenza marginale $X \indep Y$. Due variabili possono essere marginalmente dipendenti ma condizionalmente indipendenti (e viceversa!).
+
+\begin{esempio}[Indipendenza condizionale nella vita reale]
+\begin{itemize}
+  \item \textbf{Condizionalmente indipendenti ma marginalmente dipendenti:} il consumo di gelati ($G$) e il numero di annegamenti ($A$) sono correlati (entrambi aumentano d'estate). Ma dato che conosciamo la temperatura ($T$), sono indipendenti: $G \indep A \mid T$.
+
+  \item \textbf{Marginalmente indipendenti ma condizionalmente dipendenti:} un incidente stradale ($I$) pu\`o essere causato da pioggia ($P$) o da guasto meccanico ($M$). $P$ e $M$ sono indipendenti. Ma se \emph{sappiamo che c'\`e stato un incidente} e non ha piovuto, diventa pi\`u probabile che ci sia stato un guasto: $P \nindep M \mid I$. Questo fenomeno si chiama \emph{explaining away} (o \emph{Berkson's paradox}).
+\end{itemize}
+\end{esempio}
+
+\subsection{Le tre propriet\`a di Markov}
+
+Esistono tre modi, via via pi\`u generali, per leggere le indipendenze da un grafo non orientato.
+
+\subsubsection{PMP: Pairwise Markov Property}
+
+La pi\`u semplice: guarda ogni coppia di nodi non adiacenti.
+
+\begin{definizione}[PMP]
+Per ogni coppia di nodi $i, j \in V$ con $\{i,j\} \notin E$ (non adiacenti):
+\[
+  X_i \indep X_j \mid X_{V \setminus \{i,j\}}
+\]
+\end{definizione}
+
+In parole: se due nodi non sono collegati da un arco, allora le corrispondenti variabili sono indipendenti \emph{dato tutto il resto}.
+
+\`E il modo pi\`u diretto per leggere le indipendenze: basta guardare quali archi \emph{mancano}. Per ogni arco mancante, scriviamo un'indipendenza.
+
+\subsubsection{LMP: Local Markov Property}
+
+Guarda ogni nodo e il suo vicinato.
+
+\begin{definizione}[LMP]
+Per ogni nodo $i \in V$:
+\[
+  X_i \indep X_{V \setminus \mathrm{cl}(i)} \mid X_{\mathrm{bd}(i)}
+\]
+dove $\mathrm{bd}(i)$ sono i vicini di $i$ e $\mathrm{cl}(i) = \{i\} \cup \mathrm{bd}(i)$.
+\end{definizione}
+
+In parole: ogni nodo \`e indipendente da tutti i \emph{non-vicini}, dato il suo \emph{vicinato}. I vicini ``schermano'' completamente il nodo dal resto della rete. Questo \`e analogo alla propriet\`a di Markov nelle catene di Markov: il futuro \`e indipendente dal passato dato il presente.
+
+\subsubsection{GMP: Global Markov Property}
+
+La pi\`u potente: usa il criterio di separazione.
+
+\begin{definizione}[GMP]
+Per ogni terna di sottoinsiemi disgiunti $A, B, C \subseteq V$ tali che $C$ \textbf{separa} $A$ da $B$ nel grafo $G$:
+\[
+  X_A \indep X_B \mid X_C
+\]
+\end{definizione}
+
+Questa \`e la propriet\`a pi\`u forte perch\'e non si limita a coppie o singoli nodi, ma si applica a \emph{interi sottoinsiemi} di variabili.
+
+\subsection{La gerarchia}
+
+Le tre propriet\`a formano una gerarchia:
+
+\begin{formula}[Gerarchia delle propriet\`a di Markov]
+Per \emph{qualunque} distribuzione:
+\[
+  \text{GMP} \implies \text{LMP} \implies \text{PMP}
+\]
+Per distribuzioni \textbf{strettamente positive} (cio\`e con densit\`a/massa $> 0$ ovunque):
+\[
+  \boxed{\text{GMP} \iff \text{LMP} \iff \text{PMP}}
+\]
+\end{formula}
+
+Questo risultato \`e fondamentale. Dice che per le distribuzioni ``buone'' (e le gaussiane lo sono), le tre propriet\`a sono \textbf{equivalenti}. Basta verificare la PMP (la pi\`u semplice) per ottenere tutte le indipendenze implicate dalla GMP (la pi\`u potente).
+
+\subsection{Esempio completo: catena a 4 nodi}
+
+Prendiamo il grafo a catena $1 - 2 - 3 - 4$ e deriviamo tutte le indipendenze con ciascuna propriet\`a.
+
+\begin{center}
+\begin{tikzpicture}[
+  every node/.style={circle, draw, minimum size=10mm, fill=blue!10, font=\bfseries},
+  node distance=2.5cm
+]
+  \node (1) {1};
+  \node[right of=1] (2) {2};
+  \node[right of=2] (3) {3};
+  \node[right of=3] (4) {4};
+  \draw[thick] (1)--(2)--(3)--(4);
+\end{tikzpicture}
+\end{center}
+
+\paragraph{PMP:} gli archi mancanti sono $\{1,3\}$, $\{1,4\}$, $\{2,4\}$. Per ciascuno:
+\begin{align}
+  X_1 &\indep X_3 \mid \{X_2, X_4\} && \text{(condizionando su tutto il resto)} \\
+  X_1 &\indep X_4 \mid \{X_2, X_3\} \\
+  X_2 &\indep X_4 \mid \{X_1, X_3\}
+\end{align}
+
+\paragraph{LMP:} per ogni nodo:
+\begin{align}
+  X_1 &\indep \{X_3, X_4\} \mid X_2 && \text{($\mathrm{bd}(1) = \{2\}$, non-vicini $= \{3,4\}$)} \\
+  X_2 &\indep \emptyset \mid \{X_1, X_3\} && \text{($\mathrm{bd}(2) = \{1,3\}$, non-vicini $= \{4\}$... )} \\
+  &\phantom{\indep} \text{anzi: } X_2 \indep X_4 \mid \{X_1, X_3\} \\
+  X_4 &\indep \{X_1, X_2\} \mid X_3 && \text{($\mathrm{bd}(4) = \{3\}$, non-vicini $= \{1,2\}$)}
+\end{align}
+
+\paragraph{GMP:} usando la separazione:
+\begin{align}
+  X_1 &\indep \{X_3, X_4\} \mid X_2 && \text{($\{2\}$ separa $\{1\}$ da $\{3,4\}$)} \\
+  X_4 &\indep \{X_1, X_2\} \mid X_3 && \text{($\{3\}$ separa $\{4\}$ da $\{1,2\}$)} \\
+  \{X_1\} &\indep \{X_4\} \mid X_2 && \text{(caso speciale del primo)}
+\end{align}
+
+Notiamo che la GMP ci d\`a affermazioni con \textbf{insiemi di condizionamento pi\`u piccoli}: $X_1 \indep X_3 \mid X_2$ (condizionando su un solo nodo), mentre la PMP ci d\`a solo $X_1 \indep X_3 \mid \{X_2, X_4\}$ (condizionando su tutto il resto). Ma per distribuzioni strettamente positive, sono entrambe vere.
+
+\subsection{La PMP \`e quella che usiamo in pratica}
+
+In pratica, quando lavoriamo con modelli grafici gaussiani, la PMP \`e ci\`o che testiamo direttamente:
+
+\begin{enumerate}
+  \item Per ogni coppia $(i,j)$, calcoliamo la correlazione parziale $\rho_{ij \mid V \setminus \{i,j\}}$
+  \item Se \`e (statisticamente) zero, concludiamo $X_i \indep X_j \mid X_{V \setminus \{i,j\}}$ e \textbf{rimuoviamo l'arco}
+  \item Se \`e significativamente diversa da zero, \textbf{manteniamo l'arco}
+\end{enumerate}
+
+Grazie all'equivalenza PMP $\iff$ GMP, sappiamo che tutte le indipendenze pi\`u forti (globali) sono automaticamente soddisfatte.
+
+\begin{progetto}[Nel progetto]
+L'algoritmo PC fa esattamente questo, ma in modo pi\`u sofisticato: non condiziona solo su $V \setminus \{i,j\}$ (tutto il resto), ma prova diversi insiemi di condizionamento $S$ di dimensione crescente. Questo \`e pi\`u efficiente e pi\`u potente statisticamente (condizionare su meno variabili aumenta la potenza del test).
+\end{progetto}
